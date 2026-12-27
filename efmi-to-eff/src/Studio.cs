@@ -52,7 +52,7 @@ internal sealed partial class Studio(string folder)
     /// The one version this plugin is tried with. A newer one comes with an update of the plugin: its options, or the tools it
     /// asks for, may have changed.
     /// </summary>
-    internal static readonly Version Tried = new(1, 7, 1);
+    internal static readonly Version Tried = new(1, 7, 2);
 
     // Only the author's own window needs these: two thirds of the package.
     private static readonly string[] WindowOnly = ["Endfield-Studio.exe", "studio_backend-", "docs/"];

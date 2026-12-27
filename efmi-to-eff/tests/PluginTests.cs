@@ -77,12 +77,12 @@ public sealed class PluginTests : IDisposable
     private Task<(int Code, JsonElement[] Lines)> ConvertAsync(string mod, string studio)
         => RunAsync("run", "--mod", mod, "--game", _root, "--out", Path.Combine(_root, "out"), "--library", Path.Combine(_root, "library"), "--studio", studio);
 
-    private static Dictionary<string, byte[]> Release(byte[] package, byte[]? sent = null, string version = "1.7.1", string root = "https://github.com/Arborsm/Endfield-Studio/releases/download/")
+    private static Dictionary<string, byte[]> Release(byte[] package, byte[]? sent = null, string version = "1.7.2", string root = "https://github.com/Arborsm/Endfield-Studio/releases/download/")
     {
         string name = $"Endfield-Studio-v{version}-win64-tauri.zip", url = root + "v" + version + "/" + name;
         return new()
         {
-            ["https://api.github.com/repos/Arborsm/Endfield-Studio/releases/tags/v1.7.1"] = JsonSerializer.SerializeToUtf8Bytes(new
+            ["https://api.github.com/repos/Arborsm/Endfield-Studio/releases/tags/v1.7.2"] = JsonSerializer.SerializeToUtf8Bytes(new
             {
                 assets = new[] { new { name, browser_download_url = url, size = (long)package.Length, digest = "sha256:" + Convert.ToHexString(SHA256.HashData(package)).ToLowerInvariant() } }
             }),
@@ -109,13 +109,13 @@ public sealed class PluginTests : IDisposable
         Dictionary<string, byte[]> pages = Release(Package("efmi2eff-cli.exe", "studio/a.py", "LICENSE", "Endfield-Studio.exe", "studio_backend-x86_64-pc-windows-msvc.exe", "docs/a.md"));
         JsonElement asked = Assert.Single((await RunAsync(pages, stop, "ask")).Lines);
         Assert.False(asked.GetProperty("ready").GetBoolean());
-        Assert.Contains("Endfield Studio 1.7.1", Text(asked, "question"), StringComparison.Ordinal);
+        Assert.Contains("Endfield Studio 1.7.2", Text(asked, "question"), StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(_root, "data")), "nothing is downloaded before the user's yes");
 
         (int code, JsonElement[] lines) = await RunAsync(pages, stop, "prepare");
         Assert.Equal((0, "done"), (code, Text(lines[^1], "result")));
         string folder = Path.Combine(_root, "data", "endfield-studio");
-        Assert.Equal(["LICENSE", "efmi2eff-cli.exe", @"studio\a.py"], Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(Path.Combine(folder, "v1.7.1"), path)).Order(StringComparer.Ordinal));
+        Assert.Equal(["LICENSE", "efmi2eff-cli.exe", @"studio\a.py"], Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(Path.Combine(folder, "v1.7.2"), path)).Order(StringComparer.Ordinal));
         // From then on it needs no network.
         Assert.True(Assert.Single((await RunAsync("ask")).Lines).GetProperty("ready").GetBoolean());
     }
@@ -127,7 +127,7 @@ public sealed class PluginTests : IDisposable
         Dictionary<string, byte[]> pages = Release(Package("efmi2eff-cli.exe", @"studio\", @"studio\deps\a.py", @"docs\", @"docs\a.md", "Endfield-Studio.exe"));
         (int code, JsonElement[] lines) = await RunAsync(pages, CancellationToken.None, "prepare");
         Assert.Equal((0, "done"), (code, Text(lines[^1], "result")));
-        string folder = Path.Combine(_root, "data", "endfield-studio", "v1.7.1");
+        string folder = Path.Combine(_root, "data", "endfield-studio", "v1.7.2");
         Assert.Equal(["efmi2eff-cli.exe", @"studio\deps\a.py"], Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(folder, path)).Order(StringComparer.Ordinal));
         Assert.False(Directory.Exists(Path.Combine(folder, "docs")));
     }
