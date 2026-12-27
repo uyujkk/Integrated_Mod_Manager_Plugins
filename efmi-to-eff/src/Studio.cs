@@ -27,11 +27,11 @@ internal sealed partial record StudioReport(int Switches, int LostSwitches, int 
         catch (JsonException) { return null; }
     }
 
-    // Whether the Mod's own menu is open is no outfit switch, and EFF has a panel of its own.
+    // Whether the Mod's own menu or help is open is no outfit switch, and EFF has a panel of its own.
     private static int LostOf(JsonElement root)
         => root.TryGetProperty("switches_unmapped", out JsonElement lost) && lost.ValueKind == JsonValueKind.Array ? lost.EnumerateArray().Count(name => !MenuVariable().IsMatch(name.ToString())) : 0;
 
-    [GeneratedRegex("menu", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"menu|^\$help$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex MenuVariable();
 }
 
@@ -52,7 +52,7 @@ internal sealed partial class Studio(string folder)
     /// The one version this plugin is tried with. A newer one comes with an update of the plugin: its options, or the tools it
     /// asks for, may have changed.
     /// </summary>
-    internal static readonly Version Tried = new(1, 7, 0);
+    internal static readonly Version Tried = new(1, 7, 1);
 
     // Only the author's own window needs these: two thirds of the package.
     private static readonly string[] WindowOnly = ["Endfield-Studio.exe", "studio_backend-", "docs/"];
@@ -135,10 +135,12 @@ internal sealed partial class Studio(string folder)
         long total = 0;
         using (ZipArchive zip = ZipFile.OpenRead(package))
         {
-            foreach (ZipArchiveEntry entry in zip.Entries.Where(entry => !entry.FullName.EndsWith('/')))
+            foreach (ZipArchiveEntry entry in zip.Entries)
             {
-                if (WindowOnly.Any(name => entry.FullName.StartsWith(name, StringComparison.OrdinalIgnoreCase))) continue;
-                string path = Path.GetFullPath(Path.Combine(root, entry.FullName));
+                // Some releases separate folders with a backslash, against the format's rules.
+                string inside = entry.FullName.Replace('\\', '/');
+                if (inside.EndsWith('/') || WindowOnly.Any(name => inside.StartsWith(name, StringComparison.OrdinalIgnoreCase))) continue;
+                string path = Path.GetFullPath(Path.Combine(root, inside));
                 if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The package leaves its folder: " + entry.FullName);
                 if ((total += entry.Length) > MaxBytes) throw new InvalidDataException("The package is too large.");
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
