@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using ImmPlugins.EfmiToEff;
@@ -13,6 +14,8 @@ public sealed class PluginTests : IDisposable
     private const string Model = "[TextureOverrideBody]\nhash = 12345678\ndrawindexed = 3, 0, 0\n";
     private const string Switches = "[KeySwap]\nkey = 1\ntype = cycle\n$sleeve = 0, 1\n";
     private readonly string _root = Directory.CreateTempSubdirectory("imm-plugin-test-").FullName;
+
+    static PluginTests() => PackageDownload.Pause = TimeSpan.Zero;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -65,17 +68,25 @@ public sealed class PluginTests : IDisposable
         return program;
     }
 
-    private sealed class Answers(Dictionary<string, byte[]> pages) : HttpMessageHandler
+    private sealed class Answers(Dictionary<string, byte[]> pages, bool wholeFiles, List<long>? sent) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-            => pages.TryGetValue(request.RequestUri!.ToString(), out byte[]? body) ? Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) })
-                : throw new HttpRequestException("no connection");
+        {
+            if (!pages.TryGetValue(request.RequestUri!.ToString(), out byte[]? body)) throw new HttpRequestException("no connection");
+            RangeItemHeaderValue? range = wholeFiles ? null : request.Headers.Range?.Ranges.Single();
+            if (range is not null) body = body[(int)range.From!.Value..(int)(range.To!.Value + 1)];
+            sent?.Add(body.Length);
+            return Task.FromResult(new HttpResponseMessage(range is null ? HttpStatusCode.OK : HttpStatusCode.PartialContent) { Content = new ByteArrayContent(body) });
+        }
     }
+
+    private bool _wholeFiles;
+    private readonly List<long> _sent = [];
 
     private async Task<(int Code, JsonElement[] Lines)> RunAsync(Dictionary<string, byte[]>? pages, CancellationToken stop, params string[] args)
     {
         var output = new StringWriter();
-        int code = await Plugin.RunAsync([.. args, "--data", Path.Combine(_root, "data"), "--language", "zh-CN"], output, () => new HttpClient(new Answers(pages ?? [])), stop);
+        int code = await Plugin.RunAsync([.. args, "--data", Path.Combine(_root, "data"), "--language", "zh-CN", "--blender", Path.Combine(_root, "Blender 5.2", "blender.exe")], output, () => new HttpClient(new Answers(pages ?? [], _wholeFiles, _sent)), stop);
         return (code, [.. output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(line => JsonDocument.Parse(line).RootElement)]);
     }
 
@@ -93,46 +104,95 @@ public sealed class PluginTests : IDisposable
     private Task<(int Code, JsonElement[] Lines)> ConvertAsync(string mod, string studio)
         => RunAsync("run", "--mod", mod, "--game", _root, "--out", Path.Combine(_root, "out"), "--library", Path.Combine(_root, "library"), "--studio", studio);
 
-    private static Dictionary<string, byte[]> Release(byte[] package, byte[]? sent = null, string version = "1.7.2", string root = "https://github.com/Arborsm/Endfield-Studio/releases/download/")
-    {
-        string name = $"Endfield-Studio-v{version}-win64-tauri.zip", url = root + "v" + version + "/" + name;
-        return new()
-        {
-            ["https://api.github.com/repos/Arborsm/Endfield-Studio/releases/tags/v1.7.2"] = JsonSerializer.SerializeToUtf8Bytes(new
-            {
-                assets = new[] { new { name, browser_download_url = url, size = (long)package.Length, digest = "sha256:" + Convert.ToHexString(SHA256.HashData(package)).ToLowerInvariant() } }
-            }),
-            [url] = sent ?? package
-        };
-    }
+    private const string StudioUrl = "https://github.com/Arborsm/Endfield-Studio/releases/download/v{0}/studio.zip", BlenderUrl = "https://download.blender.org/release/Blender5.2/blender.zip", EffUrl = "https://github.com/ssice-a/EFF/releases/download/v2.0.41/tools.zip";
 
-    private byte[] Package(params string[] files)
+    private static byte[] Package(params string[] files)
     {
         using var stream = new MemoryStream();
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
             foreach (string file in files)
             {
-                using var writer = new StreamWriter(zip.CreateEntry(file).Open());
-                if (!file.EndsWith('\\')) writer.Write("made up");
+                using Stream entry = zip.CreateEntry(file, CompressionLevel.NoCompression).Open();
+                // What nobody needs is large.
+                if (!file.EndsWith('\\')) entry.Write(new byte[file.Contains("big", StringComparison.Ordinal) ? 200_000 : 20]);
             }
         return stream.ToArray();
     }
 
-    [Fact]
-    public async Task TheFirstTimeItAsksThenGetsTheConverterWithoutItsWindow()
+    // As tools.py writes it: each wanted entry is a part, and the directory at the end.
+    private static object Describe(string version, string url, byte[] package, string[] without, params string[] keep)
     {
+        var parts = new List<(int At, int End)>();
+        using (var zip = new ZipArchive(new MemoryStream(package)))
+        {
+            var described = new ToolPackage(new(version), url, package.Length, long.MaxValue, without, keep, []);
+            int directory = BitConverter.ToInt32(package, package.Length - 6), at = 0;
+            int[] starts = [.. zip.Entries.Select(entry => at = Find(package, entry.FullName, at) - 30), directory];
+            for (int index = 0; index < zip.Entries.Count; index++)
+                if (described.Wants(zip.Entries[index].FullName.Replace('\\', '/'))) parts.Add((starts[index], starts[index + 1]));
+            parts.Add((directory, package.Length));
+        }
+        return new { version, url, size = package.Length, unpacked = 1_000_000, without, keep, parts = parts.Select(part => new { at = part.At, bytes = part.End - part.At, sha256 = Convert.ToHexString(SHA256.HashData(package[part.At..part.End])) }) };
+
+        static int Find(byte[] data, string name, int from) => from + data.AsSpan(from).IndexOf(System.Text.Encoding.UTF8.GetBytes(name));
+    }
+
+    private static Dictionary<string, byte[]> Pages(byte[] studio, string version = "1.8.0", string? url = null, int format = 1)
+    {
+        url ??= string.Format(StudioUrl, version);
+        byte[] blender = Package("blender-5/blender.exe", "blender-5/big.pdb", "blender-5/5.2/python/lib/a.py"),
+            eff = Package("EFF_Native_Tools/nativepack/texconv.exe", "EFF_Native_Tools/nativepack/big.exe", "EFF_Native_Tools/vendor/PIL/Image.py");
+        return new()
+        {
+            [ToolList.Url] = JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                format, studio = Describe(version, url, studio, ["Endfield-Studio.exe", "studio_backend-", "docs/"]), blender = Describe("5.2.5", BlenderUrl, blender, ["blender-5/big"]),
+                eff = Describe("2.0.41", EffUrl, eff, [""], "EFF_Native_Tools/nativepack/texconv.exe", "EFF_Native_Tools/vendor/PIL/")
+            }),
+            [url] = studio, [BlenderUrl] = blender, [EffUrl] = eff
+        };
+    }
+
+    private string[] Files(string kind)
+        => Directory.Exists(Path.Combine(_root, "data", kind)) ? [.. Directory.EnumerateFiles(Path.Combine(_root, "data", kind), "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(Path.Combine(_root, "data", kind), path)).Order(StringComparer.Ordinal)] : [];
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheFirstTimeItAsksThenGetsOnlyWhatIsNeeded(bool wholeFiles)
+    {
+        _wholeFiles = wholeFiles;
         CancellationToken stop = CancellationToken.None;
-        Dictionary<string, byte[]> pages = Release(Package("efmi2eff-cli.exe", "studio/a.py", "LICENSE", "Endfield-Studio.exe", "studio_backend-x86_64-pc-windows-msvc.exe", "docs/a.md"));
+        Dictionary<string, byte[]> pages = Pages(Package("efmi2eff-cli.exe", "studio/a.py", "LICENSE", "Endfield-Studio.exe", "studio_backend-big.exe", "docs/a.md"));
         JsonElement asked = Assert.Single((await RunAsync(pages, stop, "ask")).Lines);
         Assert.False(asked.GetProperty("ready").GetBoolean());
-        Assert.Contains("Endfield Studio 1.7.2", Text(asked, "question"), StringComparison.Ordinal);
+        Assert.Contains("Endfield Studio 1.8.0", Text(asked, "question"), StringComparison.Ordinal);
         Assert.False(Directory.Exists(Path.Combine(_root, "data")), "nothing is downloaded before the user's yes");
 
+        _sent.Clear();
         (int code, JsonElement[] lines) = await RunAsync(pages, stop, "prepare");
         Assert.Equal((0, "done"), (code, Text(lines[^1], "result")));
-        string folder = Path.Combine(_root, "data", "endfield-studio");
-        Assert.Equal(["LICENSE", "efmi2eff-cli.exe", @"studio\a.py"], Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(Path.Combine(folder, "v1.7.2"), path)).Order(StringComparer.Ordinal));
+        if (!wholeFiles) Assert.InRange(_sent.Sum(), 1, 20_000);
+        Assert.Equal([@"v1.8.0\LICENSE", @"v1.8.0\efmi2eff-cli.exe", @"v1.8.0\studio\a.py"], Files("endfield-studio"));
+        Assert.Equal([@"v5.2.5\5.2\python\lib\a.py", @"v5.2.5\blender.exe"], Files("blender"));
+        Assert.Equal([@"v2.0.41\eff-native-tools.json", @"v2.0.41\native-tools.zip"], Files("eff-tools"));
+        // The converter takes this as the package the manifest names.
+        string tools = Path.Combine(_root, "data", "eff-tools", "v2.0.41");
+        JsonElement manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(tools, "eff-native-tools.json"))).RootElement;
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(tools, "native-tools.zip")))).ToLowerInvariant(), Text(manifest, "sha256"));
+        using (ZipArchive packed = ZipFile.OpenRead(Path.Combine(tools, "native-tools.zip")))
+            Assert.Equal(["EFF_Native_Tools/nativepack/texconv.exe", "EFF_Native_Tools/vendor/PIL/Image.py"], packed.Entries.Select(entry => entry.FullName).Order(StringComparer.Ordinal));
         // From then on it needs no network.
+        Assert.True(Assert.Single((await RunAsync("ask")).Lines).GetProperty("ready").GetBoolean());
+    }
+
+    [Fact]
+    public async Task TheUsersOwnBlenderIsNotDownloadedAgain()
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "Blender 5.2", "5.2", "python"));
+        File.WriteAllText(Path.Combine(_root, "Blender 5.2", "blender.exe"), "x");
+        Assert.Equal(0, (await RunAsync(Pages(Package("efmi2eff-cli.exe")), CancellationToken.None, "prepare")).Code);
+        Assert.Empty(Files("blender"));
         Assert.True(Assert.Single((await RunAsync("ask")).Lines).GetProperty("ready").GetBoolean());
     }
 
@@ -140,28 +200,65 @@ public sealed class PluginTests : IDisposable
     [Fact]
     public async Task APackageWithBackslashesIsUnpackedTheSame()
     {
-        Dictionary<string, byte[]> pages = Release(Package("efmi2eff-cli.exe", @"studio\", @"studio\deps\a.py", @"docs\", @"docs\a.md", "Endfield-Studio.exe"));
-        (int code, JsonElement[] lines) = await RunAsync(pages, CancellationToken.None, "prepare");
-        Assert.Equal((0, "done"), (code, Text(lines[^1], "result")));
-        string folder = Path.Combine(_root, "data", "endfield-studio", "v1.7.2");
-        Assert.Equal(["efmi2eff-cli.exe", @"studio\deps\a.py"], Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(folder, path)).Order(StringComparer.Ordinal));
-        Assert.False(Directory.Exists(Path.Combine(folder, "docs")));
+        Dictionary<string, byte[]> pages = Pages(Package("efmi2eff-cli.exe", @"studio\", @"studio\deps\a.py", @"docs\", @"docs\a.md", "Endfield-Studio.exe"));
+        Assert.Equal(0, (await RunAsync(pages, CancellationToken.None, "prepare")).Code);
+        Assert.Equal([@"v1.8.0\efmi2eff-cli.exe", @"v1.8.0\studio\deps\a.py"], Files("endfield-studio"));
     }
 
     [Fact]
-    public async Task APackageThatIsNotTheReleasesIsNotUsed()
+    public async Task APackageThatIsNotTheListedOneIsNotUsed()
     {
-        CancellationToken stop = CancellationToken.None;
         byte[] package = Package("efmi2eff-cli.exe"), other = [.. package];
-        other[^1] ^= 1;
-        foreach (Dictionary<string, byte[]> pages in new[] { Release(package, sent: other), Release(package, version: "1.8.0"), Release(package, root: "https://example.org/"), Release(Package("readme.txt")) })
+        other[40] ^= 1;
+        Dictionary<string, byte[]> changed = Pages(package);
+        changed[string.Format(StudioUrl, "1.8.0")] = other;
+        // Another author's address, or a list for another plugin, is not followed; the list it was built with then names files this test does not have.
+        foreach (Dictionary<string, byte[]> pages in new[] { changed, Pages(package, url: "https://example.org/studio.zip"), Pages(package, format: 2), Pages(Package("readme.txt")) })
         {
-            (int code, JsonElement[] lines) = await RunAsync(pages, stop, "prepare");
+            (int code, JsonElement[] lines) = await RunAsync(pages, CancellationToken.None, "prepare");
             Assert.Equal((1, "failed"), (code, Text(lines[^1], "result")));
-            string folder = Path.Combine(_root, "data", "endfield-studio");
-            Assert.True(!Directory.Exists(folder) || !Directory.EnumerateFileSystemEntries(folder).Any());
+            Assert.Empty(Files("endfield-studio"));
+            File.Delete(Path.Combine(_root, "data", "tools.json"));
         }
-        Assert.Contains("GitHub", Text(Assert.Single((await RunAsync("ask")).Lines)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ANewerVersionComesWithTheNextConversionAndAFailedUpdateChangesNothing()
+    {
+        byte[] program = File.ReadAllBytes(Compile(Path.Combine(_root, "studio")));
+        byte[] Converter()
+        {
+            using var stream = new MemoryStream();
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+            using (Stream entry = zip.CreateEntry("efmi2eff-cli.exe").Open()) entry.Write(program);
+            return stream.ToArray();
+        }
+        CancellationToken stop = CancellationToken.None;
+        Assert.Equal(0, (await RunAsync(Pages(Converter()), stop, "prepare")).Code);
+        string list = Path.Combine(_root, "data", "tools.json");
+        Task<(int Code, JsonElement[] Lines)> Convert(Dictionary<string, byte[]> pages) => RunAsync(pages, stop, "run", "--mod", Mod("Coat", Model), "--game", _root, "--out", Path.Combine(_root, "out"));
+
+        // The list is a day old, and what it names now cannot be had.
+        File.SetLastWriteTimeUtc(list, DateTime.UtcNow.AddDays(-1));
+        Dictionary<string, byte[]> newer = Pages(Converter(), "1.9.0"), gone = new(newer);
+        gone.Remove(string.Format(StudioUrl, "1.9.0"));
+        Assert.Equal(0, (await Convert(gone)).Code);
+        Assert.Equal([@"v1.8.0\efmi2eff-cli.exe"], Files("endfield-studio"));
+
+        string cache = Directory.CreateDirectory(Path.Combine(_root, "data", "data", "work", "cache")).FullName;
+        (int code, JsonElement[] lines) = await Convert(newer);
+        Assert.False(Directory.Exists(cache), "what the older version prepared is not used");
+        Assert.Equal(0, code);
+        Assert.Contains(lines, line => line.TryGetProperty("text", out JsonElement text) && text.GetString() == "正在更新 Endfield Studio");
+        Assert.Equal([@"v1.9.0\efmi2eff-cli.exe"], Files("endfield-studio"));
+    }
+
+    [Fact]
+    public void TheListItIsBuiltWithIsWhole()
+    {
+        ToolList list = ToolList.BuiltIn();
+        Assert.True(list.Studio.Bytes < list.Studio.Size && list.Blender.Bytes < list.Blender.Size && list.Eff.Bytes < list.Eff.Size);
+        Assert.True(list.Blender.Wants("blender-" + list.Blender.Version + "-windows-x64/blender.exe"));
     }
 
     [Theory]
@@ -190,7 +287,7 @@ public sealed class PluginTests : IDisposable
         foreach (string part in new[] { "Body", "Hat" }) Mod(Path.Combine("Modular", part), Model);
         Assert.Equal("这个 Mod 转不了：里面没有 EFMI 的模型", Text(Assert.Single((await ConvertAsync(plain, "none.exe")).Lines)));
         Assert.Equal("这个 Mod 转不了：它由好几个模块拼成，现在还不支持", Text(Assert.Single((await ConvertAsync(modular, "none.exe")).Lines)));
-        Assert.Equal("Endfield Studio 没有装好", Text(Assert.Single((await RunAsync("run", "--mod", plain, "--game", _root, "--out", _root)).Lines)));
+        Assert.Equal("Endfield Studio 没有装好", Text(Assert.Single((await RunAsync("run", "--mod", Mod("Coat", Model), "--game", _root, "--out", _root)).Lines)));
     }
 
     [Fact]

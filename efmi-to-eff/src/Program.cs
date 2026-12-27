@@ -47,8 +47,8 @@ namespace ImmPlugins.EfmiToEff
                 return 2;
             }
             var texts = new Texts(Value("--language") ?? "en-US");
-            var studio = new Studio(Path.Combine(data, "endfield-studio"));
             string store = Value("--store") ?? Path.Combine(data, "data");
+            Studio studio = Value("--blender") is { } blender ? new(data, store) { UsersBlender = blender } : new(data, store);
             using HttpClient client = connect();
             try
             {
@@ -65,16 +65,9 @@ namespace ImmPlugins.EfmiToEff
 
             async Task AskAsync()
             {
-                if (studio.Converter is not null) { Say(("ready", true)); return; }
-                try
-                {
-                    StudioRelease release = await Studio.ReleaseAsync(client, stop);
-                    Say(("ready", false), ("question", texts.FirstTime(release.Version)));
-                }
-                catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidDataException || ex is OperationCanceledException && !stop.IsCancellationRequested)
-                {
-                    Say(("ready", false), ("text", texts.NoConnection), ("detail", ex.Message));
-                }
+                if (studio.IsReady) { Say(("ready", true)); return; }
+                ToolList list = await ToolList.LoadAsync(client, data, stop);
+                Say(("ready", false), ("question", texts.FirstTime(list.Studio.Version, studio.MissingBytes(list))));
             }
 
             bool Clean()
@@ -94,19 +87,31 @@ namespace ImmPlugins.EfmiToEff
             {
                 try
                 {
-                    await studio.InstallAsync(client, await Studio.ReleaseAsync(client, stop), percent => Say(("progress", percent), ("text", texts.Downloading)), () => Say(("text", texts.Unpacking)), stop);
+                    Directory.CreateDirectory(data);
+                    await studio.InstallAsync(client, await ToolList.LoadAsync(client, data, stop), percent => Say(("progress", percent), ("text", texts.Downloading)), stop);
                     Say(("result", "done"), ("text", texts.Prepared));
                     return true;
                 }
-                catch (Exception ex) when (ex is HttpRequestException || ex is OperationCanceledException && !stop.IsCancellationRequested)
+                catch (Exception ex) when (ex is HttpRequestException or HttpIOException || ex is OperationCanceledException && !stop.IsCancellationRequested)
                 {
                     Say(("result", "failed"), ("text", texts.NoConnection), ("detail", ex.Message));
                 }
-                catch (Exception ex) when (ex is JsonException or InvalidDataException or IOException or UnauthorizedAccessException)
+                catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or InvalidOperationException)
                 {
                     Say(("result", "failed"), ("text", texts.NotInstalled), ("detail", ex.Message));
                 }
                 return false;
+            }
+
+            // The first question says that this happens. Whatever fails, the version that is there goes on working.
+            async Task UpdateAsync()
+            {
+                try
+                {
+                    ToolList list = await ToolList.LoadAsync(client, data, stop);
+                    if (!studio.IsCurrent(list)) await studio.InstallAsync(client, list, percent => Say(("progress", percent), ("text", texts.Updating)), stop);
+                }
+                catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException or InvalidOperationException || ex is OperationCanceledException && !stop.IsCancellationRequested) { }
             }
 
             async Task<bool> ConvertAsync(string mod, string game, string folder)
@@ -114,16 +119,17 @@ namespace ImmPlugins.EfmiToEff
                 bool Fail(string text, string? detail = null) { Say(("result", "failed"), ("text", text), ("detail", detail)); return false; }
                 // For trials: another copy than the plugin's own, and more arguments for it after "--".
                 string[] more = Array.IndexOf(args, "--") is >= 0 and var end ? args[(end + 1)..] : [];
-                string? program = Value("--studio") ?? studio.Converter;
-                if (program is null) return Fail(texts.NotInstalled);
                 IReadOnlyList<string> models = ModFolder.FindModels(mod);
                 if (models.Count != 1) return Fail(models.Count == 0 ? texts.NoModel : texts.Modular);
+                if (Value("--studio") is null && studio.IsReady) await UpdateAsync();
+                string? program = Value("--studio") ?? studio.Converter;
+                if (program is null) return Fail(texts.NotInstalled);
                 // A short path: the converter's own folders below it are long.
                 string work = Path.Combine(Path.GetTempPath(), "imm-convert", Guid.NewGuid().ToString("N")[..8]), target = Path.Combine(folder, ModFolder.FreeId(Path.GetFileName(Path.TrimEndingDirectorySeparator(mod)), Value("--library")));
                 try
                 {
                     Directory.CreateDirectory(work);
-                    (string? failure, StudioReport? report) = await Studio.ConvertAsync(program, models[0], target, game, work, store, (Value("--language") ?? "").StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? "zh-CN" : "en-US",
+                    (string? failure, StudioReport? report) = await studio.ConvertAsync(program, models[0], target, game, work, (Value("--language") ?? "").StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? "zh-CN" : "en-US",
                         more, (stage, percent) => Say(("progress", percent), ("text", texts.Step(stage))), stop);
                     if (failure is not null) return Fail(texts.Failed, failure);
                     string? less = report is null ? texts.Unsure

@@ -1,0 +1,254 @@
+{
+ "format": 1,
+ "skip": [],
+ "studio": {
+  "version": "1.8.0",
+  "url": "https://github.com/Arborsm/Endfield-Studio/releases/download/v1.8.0/Endfield-Studio-v1.8.0-win64-tauri.zip",
+  "size": 153952038,
+  "without": [
+   "Endfield-Studio.exe",
+   "studio_backend-",
+   "docs/"
+  ],
+  "keep": [],
+  "parts": [
+   {
+    "at": 0,
+    "bytes": 1884918,
+    "sha256": "b63451a03341ca76346878989042c1fb00ec3bf997141f2ce4998955e6a48329"
+   },
+   {
+    "at": 14997790,
+    "bytes": 63418384,
+    "sha256": "46d484c3d0df93c8cfd49c8eb2c0b9eb3a00f18c1b77b3c9a8a780c18ea2ee34"
+   },
+   {
+    "at": 85414322,
+    "bytes": 2156852,
+    "sha256": "dad3ce042cea4eefceb111d3a1a28627124d59b3d7b3f56ab07aa0dce8d2183d"
+   },
+   {
+    "at": 152744667,
+    "bytes": 1207371,
+    "sha256": "e1969cea40d876481cdac6dfc6cc0fdbf577a7f95f43f4397d90edc0ba47b322"
+   }
+  ],
+  "unpacked": 77534949
+ },
+ "blender": {
+  "version": "5.2.5",
+  "url": "https://download.blender.org/release/Blender5.2/blender-5.2.5-windows-x64.zip",
+  "size": 405726688,
+  "without": [
+   "blender-5.2.5-windows-x64/blender.pdb",
+   "blender-5.2.5-windows-x64/blender-launcher.exe",
+   "blender-5.2.5-windows-x64/blender_debug",
+   "blender-5.2.5-windows-x64/blender_factory",
+   "blender-5.2.5-windows-x64/blender_oculus",
+   "blender-5.2.5-windows-x64/blender_startup",
+   "blender-5.2.5-windows-x64/blender_system",
+   "blender-5.2.5-windows-x64/BlendThumb",
+   "blender-5.2.5-windows-x64/oculus.json",
+   "blender-5.2.5-windows-x64/5.2/datafiles/locale/",
+   "blender-5.2.5-windows-x64/5.2/datafiles/assets/",
+   "blender-5.2.5-windows-x64/5.2/datafiles/studiolights/",
+   "blender-5.2.5-windows-x64/5.2/datafiles/fonts/",
+   "blender-5.2.5-windows-x64/5.2/scripts/addons_core/",
+   "blender-5.2.5-windows-x64/5.2/scripts/templates",
+   "blender-5.2.5-windows-x64/5.2/scripts/freestyle/",
+   "blender-5.2.5-windows-x64/blender.shared/usd/",
+   "blender-5.2.5-windows-x64/blender.shared/materialx/",
+   "blender-5.2.5-windows-x64/blender.shared/OpenImageDenoise_device_",
+   "blender-5.2.5-windows-x64/blender.shared/draco.dll",
+   "blender-5.2.5-windows-x64/blender.shared/SDL3.dll",
+   "blender-5.2.5-windows-x64/blender.shared/ur_loader.dll",
+   "blender-5.2.5-windows-x64/blender.shared/ur_adapter_",
+   "blender-5.2.5-windows-x64/blender.shared/MaterialXRenderGlsl.dll",
+   "blender-5.2.5-windows-x64/blender.shared/MaterialXGenMdl.dll",
+   "blender-5.2.5-windows-x64/blender.shared/MaterialXGenOsl.dll",
+   "blender-5.2.5-windows-x64/blender.shared/MaterialXRenderOsl.dll",
+   "blender-5.2.5-windows-x64/blender.shared/meshoptimizer.dll",
+   "blender-5.2.5-windows-x64/5.2/python/lib/test/",
+   "blender-5.2.5-windows-x64/5.2/python/lib/idlelib/",
+   "blender-5.2.5-windows-x64/5.2/python/lib/ensurepip/",
+   "blender-5.2.5-windows-x64/5.2/python/lib/tkinter/",
+   "blender-5.2.5-windows-x64/5.2/python/lib/turtledemo/",
+   "blender-5.2.5-windows-x64/5.2/python/lib/site-packages/pxr/",
+   "blender-5.2.5-windows-x64/5.2/python/lib/site-packages/Cython",
+   "blender-5.2.5-windows-x64/5.2/python/lib/site-packages/cython",
+   "blender-5.2.5-windows-x64/5.2/python/lib/site-packages/pyximport/",
+   "blender-5.2.5-windows-x64/5.2/python/lib/site-packages/pip",
+   "blender-5.2.5-windows-x64/5.2/python/lib/site-packages/MaterialX",
+   "blender-5.2.5-windows-x64/5.2/python/lib/site-packages/openvdb",
+   "blender-5.2.5-windows-x64/5.2/python/lib/site-packages/setuptools",
+   "blender-5.2.5-windows-x64/5.2/python/lib/site-packages/meson",
+   "blender-5.2.5-windows-x64/5.2/python/lib/site-packages/docutils",
+   "blender-5.2.5-windows-x64/5.2/python/lib/site-packages/PyOpenColorIO",
+   "blender-5.2.5-windows-x64/5.2/python/lib/site-packages/OpenImageIO"
+  ],
+  "keep": [
+   "blender-5.2.5-windows-x64/5.2/datafiles/fonts/Inter.woff2"
+  ],
+  "parts": [
+   {
+    "at": 11766212,
+    "bytes": 4332528,
+    "sha256": "1ec4dc9b6bce0686261d8db6799ebc8e0e2160b41b3efc379e44327c5bed4fcb"
+   },
+   {
+    "at": 16242814,
+    "bytes": 351078,
+    "sha256": "fc1c7b9810779fe3022d7a9a7599a4b14535f70ab5099a3f5d45c1ac38d3b4cd"
+   },
+   {
+    "at": 31478286,
+    "bytes": 104940,
+    "sha256": "a1663e2148c780bb6fbb21607f72b322cdd5c3040312ccb8455a432bb0cf55b8"
+   },
+   {
+    "at": 57271604,
+    "bytes": 7479130,
+    "sha256": "d998637f0db06d64b357a47d6141bade0b5ec08946b8b96fcb914ad8d11cefe9"
+   },
+   {
+    "at": 66490742,
+    "bytes": 1319238,
+    "sha256": "dec88dec7d2fdcae340a2b68e77f382451d544ea314ca4b66e5abd8535e7d141"
+   },
+   {
+    "at": 70533956,
+    "bytes": 236,
+    "sha256": "4f7a3637534de21e14a38e1c5e185c28a8dc6aa3ea3730c6901adb66fa8d6b81"
+   },
+   {
+    "at": 71156736,
+    "bytes": 82106,
+    "sha256": "a00de9d87139c301ec959b6e88afd8307720a829e06cd7f64e1a14bcb1bdd8e5"
+   },
+   {
+    "at": 73897132,
+    "bytes": 6728052,
+    "sha256": "47a7482c59d8785394a967ea39defc703c9da3e106440ac1e05e0b7b1880716d"
+   },
+   {
+    "at": 82268046,
+    "bytes": 157678,
+    "sha256": "d8a0ea6d143e20d56a3feaad4fdf6390fd30a41270e3a23af8c955e897e9be12"
+   },
+   {
+    "at": 84201609,
+    "bytes": 56384,
+    "sha256": "1a2d4d148ad394eaa438b2b081fb7ceabe3c116862c5f589a8c5c359db0a1731"
+   },
+   {
+    "at": 90913951,
+    "bytes": 30998,
+    "sha256": "ed2a75f84768db4cf1b103f8d2a138b5a6ac5fc0025454824ec5c3e97d7e76f3"
+   },
+   {
+    "at": 91648844,
+    "bytes": 98568,
+    "sha256": "c8a1ad47fd7e0979e6909075a9a5dbc1125e7f0685ef98d57ab72e97f9c70056"
+   },
+   {
+    "at": 92868067,
+    "bytes": 2745224,
+    "sha256": "7836bc2a1d61906389efc765f43f5de152cfe4c2e607920660e33ebe4b3b1799"
+   },
+   {
+    "at": 165446235,
+    "bytes": 1581715,
+    "sha256": "5fdc4d949973e68996fe7dbd0455364c598c173ec3fa9ddfe5caa0ad1fc4bc85"
+   },
+   {
+    "at": 167133386,
+    "bytes": 42639782,
+    "sha256": "865cde19d28d8e80ac7a818e00599fbf12fde467547266d8c6777ec7304ca0c5"
+   },
+   {
+    "at": 225508533,
+    "bytes": 18932611,
+    "sha256": "a1f9efa99c5a9908b9ed19dbe6a406835d1d1dd511b2f1817260c8e8f6e0fb7f"
+   },
+   {
+    "at": 245068425,
+    "bytes": 10594528,
+    "sha256": "e3aa05d9fe00fb2498945d7835cc7300e605a35cb8aba2ecca3f2792694404ad"
+   },
+   {
+    "at": 255953970,
+    "bytes": 482664,
+    "sha256": "993643878d9df7791ef287e32b0a9a4bbce721152558acde7ca354875bdf9932"
+   },
+   {
+    "at": 256574569,
+    "bytes": 697151,
+    "sha256": "025110a5b321ac21e706a8fd6d3b77acfc2e6d39f2875c806fe65c9f47a81495"
+   },
+   {
+    "at": 257415282,
+    "bytes": 9034,
+    "sha256": "21ed7bfd4ee439ed7339b278911a19cf9bd462f3a734dd8189a962a88feb0a26"
+   },
+   {
+    "at": 257556425,
+    "bytes": 46353187,
+    "sha256": "071044dfc0a06c3b83814b44232568e994498d7b52b419acb22c53cf9a06a620"
+   },
+   {
+    "at": 306620231,
+    "bytes": 31735656,
+    "sha256": "f8b163cd80d7ca20e6de5243af0b04b3b81d8afade65729f6082b3a0a46d0a10"
+   },
+   {
+    "at": 339405739,
+    "bytes": 4126910,
+    "sha256": "fa4ff794adbb7cee80b88cdb203c4ce9c56a23baae42c0903e21a43f1243d1fb"
+   },
+   {
+    "at": 344175968,
+    "bytes": 14147,
+    "sha256": "56c952456f6dc514008f661bbd842ebe110028bdf0b56cda03d8dd4d2c05346c"
+   },
+   {
+    "at": 348055286,
+    "bytes": 14920593,
+    "sha256": "1fbcf339ce915ecaa1bb79f13403dacfa2cf3434a20e56b3ce64fa6c421408b7"
+   },
+   {
+    "at": 363142512,
+    "bytes": 42584176,
+    "sha256": "f1785ddf74cfb20d5fc806ccab5f7dc11b019a324dd2e76017568b99f976175a"
+   }
+  ],
+  "unpacked": 555754748
+ },
+ "eff": {
+  "version": "2.0.41",
+  "url": "https://github.com/ssice-a/EFF/releases/download/v2.0.41/EFF_Shared_Native_Tools_v2.0.41.zip",
+  "size": 97506037,
+  "without": [
+   ""
+  ],
+  "keep": [
+   "EFF_Native_Tools/nativepack/eff_author_assets.dll",
+   "EFF_Native_Tools/nativepack/eff_author_core.dll",
+   "EFF_Native_Tools/nativepack/texconv.exe",
+   "EFF_Native_Tools/nativepack/THIRD_PARTY_NOTICES",
+   "EFF_Native_Tools/vendor/PIL/"
+  ],
+  "parts": [
+   {
+    "at": 0,
+    "bytes": 842783,
+    "sha256": "d9608efe4482ba8ee98bb709c306c2f008d1dc6cab0706b887a6faa29d9a421f"
+   },
+   {
+    "at": 83425682,
+    "bytes": 14080355,
+    "sha256": "412de8c85ec5a57f31d610aff38a3b4c695e05dc0a5f89781e0474cd48eaf74c"
+   }
+  ],
+  "unpacked": 30906313
+ }
+}

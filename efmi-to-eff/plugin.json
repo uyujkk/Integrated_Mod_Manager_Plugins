@@ -1,7 +1,7 @@
 {
   "protocol": 1,
   "id": "efmi-to-eff",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "program": "efmi-to-eff.exe",
   "name": {
     "zh-CN": "EFMI Mod 转 EFF",

@@ -1,0 +1,60 @@
+# Looks once a day for a newer Endfield Studio. When nothing the plugin relies on has changed, tools.json is pointed to it,
+# and installed plugins fetch it before their next conversion. Otherwise an issue says what changed.
+# To go back: put the old entry into tools.json again, and the bad version into its "skip" list.
+name: Endfield Studio
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: endfield-studio
+
+jobs:
+  # It starts the new version, so it can change nothing here.
+  look:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      found: ${{ steps.look.outputs.found }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - id: look
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python efmi-to-eff/tools.py check --out found.json
+          if [ -f found.json ]; then echo "found=yes" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.look.outputs.found == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: found
+          path: found.json
+
+  # It never starts anything of the new version, and takes over only its entry.
+  write:
+    needs: look
+    if: needs.look.outputs.found == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: found
+          path: ${{ runner.temp }}
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 efmi-to-eff/tools.py settle --found "$RUNNER_TEMP/found.json"

@@ -7,18 +7,20 @@ internal sealed class Texts(string language)
 
     private string Pick(string chinese, string english, string russian) => _column switch { 0 => chinese, 2 => russian, _ => english };
 
-    /// <summary>What all of it takes was measured with this version: the user is asked once, before the first byte.</summary>
-    public string FirstTime(Version version) => Pick(
-        $"第一次使用要下载大约 700 MB，装好后占 3 GB 左右：Arborsm 做的 Endfield Studio {version}，还有它要用的工具，比如 Blender。现在开始吗？",
-        $"The first time, about 700 MB have to be downloaded, which take about 3 GB once installed: Endfield Studio {version} by Arborsm and the tools it needs, such as Blender. Start now?",
-        $"При первом использовании нужно скачать около 700 МБ (после установки около 3 ГБ): Endfield Studio {version} автора Arborsm и нужные ей инструменты, например Blender. Начать?");
+    /// <summary>Asked once, before the first byte.</summary>
+    public string FirstTime(Version version, long bytes) => Pick(
+        $"第一次使用要下载大约 {Tens(bytes)} MB：Arborsm 做的 Endfield Studio {version}，还有它要用的工具。装好后占 2 到 3 GB，大部分是从游戏里读出来的，可以随时清理。以后有新版时，会在转换前自动更新，每次约 70 MB。现在开始吗？",
+        $"The first time, about {Tens(bytes)} MB have to be downloaded: Endfield Studio {version} by Arborsm and the tools it needs. It takes 2 to 3 GB afterwards, most of it read from the game, which can be cleaned up at any time. Newer versions are fetched before a conversion, about 70 MB each. Start now?",
+        $"При первом использовании нужно скачать около {Tens(bytes)} МБ: Endfield Studio {version} автора Arborsm и нужные ей инструменты. После установки они займут 2–3 ГБ; большая часть прочитана из игры, её можно очистить в любое время. Новые версии загружаются перед преобразованием, около 70 МБ каждая. Начать?");
+
+    private static long Tens(long bytes) => (bytes / 1_000_000 + 9) / 10 * 10;
 
     public string Cleaned(long bytes) => Pick($"清理好了，释放了 {Size(bytes)}", $"Done, {Size(bytes)} freed", $"Готово, освобождено {Size(bytes)}");
 
     public string NotCleaned => Pick("没能全部清理，可能正在转换", "Not everything could be removed; a conversion may be running", "Не всё удалось удалить; возможно, идёт преобразование");
 
-    public string NoConnection => Pick("连不上 GitHub，没法下载 Endfield Studio。检查一下网络或代理再试。", "GitHub cannot be reached, so Endfield Studio cannot be downloaded. Check the network or the proxy and try again.",
-        "Не удаётся подключиться к GitHub, поэтому Endfield Studio не скачать. Проверьте сеть или прокси и повторите попытку.");
+    public string NoConnection => Pick("下载 Endfield Studio 时断开了。检查一下网络或代理再试。", "The download of Endfield Studio was interrupted. Check the network or the proxy and try again.",
+        "Загрузка Endfield Studio прервалась. Проверьте сеть или прокси и повторите попытку.");
 
     public string NotInstalled => Pick("Endfield Studio 没有装好", "Endfield Studio was not installed", "Endfield Studio не установлена");
 
@@ -26,7 +28,7 @@ internal sealed class Texts(string language)
 
     public string Downloading => Pick("正在下载 Endfield Studio", "Downloading Endfield Studio", "Скачивается Endfield Studio");
 
-    public string Unpacking => Pick("正在解压", "Unpacking", "Распаковка");
+    public string Updating => Pick("正在更新 Endfield Studio", "Updating Endfield Studio", "Обновляется Endfield Studio");
 
     /// <summary>A few plain steps for the converter's many.</summary>
     public string Step(string stage) => stage switch

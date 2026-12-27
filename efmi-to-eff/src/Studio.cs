@@ -1,15 +1,12 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Compression;
-using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace ImmPlugins.EfmiToEff;
-
-internal sealed record StudioRelease(Version Version, string Url, long Size, string Sha256);
 
 /// <summary>What the converter says it made of a Mod.</summary>
 internal sealed partial record StudioReport(int Switches, int LostSwitches, int LostParts)
@@ -36,132 +33,139 @@ internal sealed partial record StudioReport(int Switches, int LostSwitches, int 
 }
 
 /// <summary>
-/// Endfield Studio (github.com/Arborsm/Endfield-Studio, AGPL-3.0), which does the conversion. As agreed with its author it is
-/// downloaded from their own releases, never passed on, and only its command-line converter is called, as a program of its
-/// own: its data folder is not touched, and what it makes goes to a folder of ours.
+/// Endfield Studio (github.com/Arborsm/Endfield-Studio, AGPL-3.0), which does the conversion, and what it needs: Blender and
+/// EFF's shared tools. As agreed with its author it is downloaded from their own releases, never passed on, and only its
+/// command-line converter is called, as a program of its own: its data folder is not touched, and what it makes goes to a
+/// folder of ours.
 /// </summary>
-internal sealed partial class Studio(string folder)
+/// <param name="data">The plugin's folder.</param>
+/// <param name="store">Where the converter keeps its tools and what it read of the game: ours, not that of an Endfield Studio the user has.</param>
+internal sealed partial class Studio(string data, string store)
 {
-    private const string Program = "efmi2eff-cli.exe";
+    private const string Program = "efmi2eff-cli.exe", BlenderProgram = "blender.exe", EffPackage = "native-tools.zip", EffManifest = "eff-native-tools.json";
     private const string ProgressMark = "[PROGRESS] ";
-    private const string ReleaseUrl = "https://api.github.com/repos/Arborsm/Endfield-Studio/releases/tags/v";
-    private const string DownloadRoot = "https://github.com/Arborsm/Endfield-Studio/releases/download/";
-    private const long MaxBytes = 1024L * 1024 * 1024;
 
-    /// <summary>
-    /// The one version this plugin is tried with. A newer one comes with an update of the plugin: its options, or the tools it
-    /// asks for, may have changed.
-    /// </summary>
-    internal static readonly Version Tried = new(1, 7, 2);
+    /// <summary>The two small tools the converter gets by itself: AnimeStudio and the add-on for Blender.</summary>
+    private const long OwnDownloads = 14_000_000;
 
-    // Only the author's own window needs these: two thirds of the package.
-    private static readonly string[] WindowOnly = ["Endfield-Studio.exe", "studio_backend-", "docs/"];
+    /// <summary>Where Blender puts itself, and where the converter looks; tests name another place.</summary>
+    internal string UsersBlender { get; init; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Blender Foundation", "Blender 5.2", BlenderProgram);
 
     /// <summary>The converter, once it has been downloaded.</summary>
-    public string? Converter => Path.Combine(folder, "v" + Tried, Program) is var program && File.Exists(program) ? program : null;
+    public string? Converter => Newest("endfield-studio", Program);
 
-    public static async Task<StudioRelease> ReleaseAsync(HttpClient client, CancellationToken stop)
+    private string? OwnBlender => Newest("blender", BlenderProgram);
+
+    private string? EffTools => Newest("eff-tools", EffManifest);
+
+    // The user's own, or the whole one an earlier version of this plugin let the converter download.
+    private bool HasOtherBlender => File.Exists(Path.Combine(store, "dependencies", "blender", BlenderProgram)) || File.Exists(UsersBlender) && Directory.Exists(Path.Combine(Path.GetDirectoryName(UsersBlender)!, "5.2", "python"));
+
+    /// <summary>Whether everything is there, in whatever version.</summary>
+    public bool IsReady => Converter is not null && EffTools is not null && (OwnBlender is not null || HasOtherBlender);
+
+    private string? Newest(string kind, string file)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, ReleaseUrl + Tried);
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
-        using HttpResponseMessage response = await client.SendAsync(request, stop);
-        response.EnsureSuccessStatusCode();
-        return ParseRelease(await response.Content.ReadAsStringAsync(stop));
+        string folder = Path.Combine(data, kind);
+        return !Directory.Exists(folder) ? null : Directory.GetDirectories(folder, "v*")
+            .Select(path => (File: Path.Combine(path, file), Version: Version.TryParse(Path.GetFileName(path)[1..], out Version? version) ? version : null))
+            .Where(found => found.Version is not null && File.Exists(found.File)).OrderByDescending(found => found.Version).Select(found => found.File).FirstOrDefault();
     }
 
-    /// <summary>A GitHub release object. Only a package that lies in the author's releases and has a checksum counts.</summary>
-    internal static StudioRelease ParseRelease(string text)
+    private IEnumerable<(string Kind, ToolPackage Package)> Missing(ToolList list)
     {
-        using JsonDocument document = JsonDocument.Parse(text);
-        if (document.RootElement.TryGetProperty("assets", out JsonElement assets) && assets.ValueKind == JsonValueKind.Array)
-        {
-            foreach (JsonElement asset in assets.EnumerateArray())
-            {
-                string Text(string name) => asset.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString()! : string.Empty;
-                if (PackageName().Match(Text("name")) is { Success: true } name && Version.Parse(name.Groups["version"].Value) is var version && version == Tried && Text("browser_download_url") is var url && url.StartsWith(DownloadRoot, StringComparison.Ordinal)
-                    && Digest().Match(Text("digest")) is { Success: true } digest && asset.TryGetProperty("size", out JsonElement size) && size.TryGetInt64(out long bytes) && bytes is > 0 and <= MaxBytes)
-                    return new(version, url, bytes, digest.Groups["sha"].Value.ToLowerInvariant());
-            }
-        }
-        throw new InvalidDataException("The release of Endfield Studio has no package.");
+        bool Has(string kind, ToolPackage package, string file) => File.Exists(Path.Combine(data, kind, "v" + package.Version, file));
+        if (!Has("endfield-studio", list.Studio, Program)) yield return ("endfield-studio", list.Studio);
+        if (!Has("eff-tools", list.Eff, EffManifest)) yield return ("eff-tools", list.Eff);
+        if (OwnBlender is not null ? !Has("blender", list.Blender, BlenderProgram) : !HasOtherBlender) yield return ("blender", list.Blender);
     }
 
-    /// <summary>Downloads and unpacks a version. It is used only once it is whole and is the file the release names; older ones go then.</summary>
-    public async Task InstallAsync(HttpClient client, StudioRelease release, Action<int> percent, Action unpacking, CancellationToken stop)
+    /// <summary>What still has to come over the network; the converter's own two tools count the first time.</summary>
+    public long MissingBytes(ToolList list) => Missing(list).Sum(item => item.Package.Bytes) + (Directory.Exists(Path.Combine(store, "dependencies", "animestudio")) ? 0 : OwnDownloads);
+
+    public bool IsCurrent(ToolList list) => !Missing(list).Any();
+
+    /// <summary>Gets what is missing. Each package is used only once it is whole; its older versions go then.</summary>
+    public async Task InstallAsync(HttpClient client, ToolList list, Action<int> percent, CancellationToken stop)
     {
-        Directory.CreateDirectory(folder);
-        string package = Path.Combine(folder, "download-" + Guid.NewGuid().ToString("N")), fresh = package + "-files", target = Path.Combine(folder, "v" + release.Version);
-        try
+        (string Kind, ToolPackage Package)[] missing = [.. Missing(list)];
+        long all = missing.Sum(item => item.Package.Bytes), before = 0;
+        int shown = -1;
+        foreach ((string kind, ToolPackage package) in missing)
         {
-            using (HttpResponseMessage response = await client.GetAsync(release.Url, HttpCompletionOption.ResponseHeadersRead, stop))
+            string folder = Directory.CreateDirectory(Path.Combine(data, kind)).FullName, target = Path.Combine(folder, "v" + package.Version), fresh = Path.Combine(folder, "download-" + Guid.NewGuid().ToString("N")[..8]);
+            try
             {
-                response.EnsureSuccessStatusCode();
-                await using Stream from = await response.Content.ReadAsStreamAsync(stop);
-                await using FileStream to = File.Create(package);
-                using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                byte[] buffer = new byte[128 * 1024];
-                long done = 0;
-                int shown = -1;
-                while (await from.ReadAsync(buffer, stop) is > 0 and var read)
+                await PackageDownload.GetAsync(client, package, fresh, bytes =>
                 {
-                    if ((done += read) > release.Size) throw new InvalidDataException("The downloaded file is larger than the release says.");
-                    sha.AppendData(buffer, 0, read);
-                    await to.WriteAsync(buffer.AsMemory(0, read), stop);
-                    if ((int)(done * 100 / release.Size) is var now && now != shown) percent(shown = now);
-                }
-                if (done != release.Size || !string.Equals(Convert.ToHexString(sha.GetHashAndReset()), release.Sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("The downloaded file is not the one the release names.");
+                    if ((int)((before + bytes) * 100 / all) is var now && now != shown) percent(shown = now);
+                }, stop);
+                Settle(kind, package, fresh);
+                // What an older version prepared of a character makes a newer one convert differently. It is made again in seconds.
+                if (kind == "endfield-studio" && Path.Combine(store, "work", "cache") is var cache && Directory.Exists(cache)) Directory.Delete(cache, recursive: true);
+                if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
+                Directory.Move(fresh, target);
             }
-            unpacking();
-            Unpack(package, fresh);
-            if (Directory.Exists(target)) Directory.Delete(target, recursive: true);
-            Directory.Move(fresh, target);
-        }
-        finally
-        {
-            File.Delete(package);
-            if (Directory.Exists(fresh)) Directory.Delete(fresh, recursive: true);
-        }
-        foreach (string old in Directory.GetDirectories(folder, "v*").Where(path => !string.Equals(path, target, StringComparison.OrdinalIgnoreCase)))
-        {
-            try { Directory.Delete(old, recursive: true); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            finally { if (Directory.Exists(fresh)) Directory.Delete(fresh, recursive: true); }
+            before += package.Bytes;
+            foreach (string old in Directory.GetDirectories(folder).Where(path => !string.Equals(path, target, StringComparison.OrdinalIgnoreCase)))
+            {
+                try { Directory.Delete(old, recursive: true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
         }
     }
 
-    internal static void Unpack(string package, string target)
+    private static void Settle(string kind, ToolPackage package, string folder)
     {
-        string root = Path.GetFullPath(target) + Path.DirectorySeparatorChar;
-        long total = 0;
-        using (ZipArchive zip = ZipFile.OpenRead(package))
+        if (kind == "blender")
         {
-            foreach (ZipArchiveEntry entry in zip.Entries)
-            {
-                // Some releases separate folders with a backslash, against the format's rules.
-                string inside = entry.FullName.Replace('\\', '/');
-                if (inside.EndsWith('/') || WindowOnly.Any(name => inside.StartsWith(name, StringComparison.OrdinalIgnoreCase))) continue;
-                string path = Path.GetFullPath(Path.Combine(root, inside));
-                if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The package leaves its folder: " + entry.FullName);
-                if ((total += entry.Length) > MaxBytes) throw new InvalidDataException("The package is too large.");
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                entry.ExtractToFile(path);
-            }
+            // Everything lies in one folder named after the version, which would only make the paths longer.
+            string inner = Directory.GetDirectories(folder).Single();
+            foreach (string path in Directory.GetFileSystemEntries(inner)) Directory.Move(path, Path.Combine(folder, Path.GetFileName(path)));
+            Directory.Delete(inner);
         }
-        if (!File.Exists(Path.Combine(root, Program))) throw new InvalidDataException("The package has no " + Program + ".");
+        if (kind == "eff-tools")
+        {
+            // The converter takes these tools from a local package with a manifest beside it, made for use without a network.
+            string packed = Path.Combine(folder, EffPackage), inner = Path.Combine(folder, "EFF_Native_Tools");
+            ZipFile.CreateFromDirectory(inner, packed, CompressionLevel.Fastest, includeBaseDirectory: true);
+            Directory.Delete(inner, recursive: true);
+            using var stream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(stream))
+            using (FileStream archive = File.OpenRead(packed))
+            {
+                writer.WriteStartObject();
+                writer.WriteString("format", "EFF_SHARED_NATIVE_TOOLS/3");
+                writer.WriteString("url", package.Url);
+                writer.WriteNumber("bytes", archive.Length);
+                writer.WriteString("sha256", Convert.ToHexString(SHA256.HashData(archive)).ToLowerInvariant());
+                writer.WriteString("framework", "v" + package.Version);
+                writer.WriteEndObject();
+            }
+            File.WriteAllBytes(Path.Combine(folder, EffManifest), stream.ToArray());
+        }
+        string expected = Path.Combine(folder, kind switch { "blender" => BlenderProgram, "eff-tools" => EffManifest, _ => Program });
+        if (!File.Exists(expected)) throw new InvalidDataException("The package has no " + Path.GetFileName(expected) + ".");
     }
 
     /// <summary>
     /// Converts one Mod into <paramref name="target"/>. Returns the converter's reason when it made none, and its report
     /// when it wrote one. It asks nothing, and gets the tools it misses from where its author gets them.
     /// </summary>
-    /// <param name="store">Where it keeps its tools and what it read of the game: ours, not that of an Endfield Studio the user has.</param>
-    public static async Task<(string? Failure, StudioReport? Report)> ConvertAsync(string program, string model, string target, string game, string work, string store, string language, IEnumerable<string> more,
+    public async Task<(string? Failure, StudioReport? Report)> ConvertAsync(string program, string model, string target, string game, string work, string language, IEnumerable<string> more,
         Action<string, int?> step, CancellationToken stop)
     {
         string reports = Path.Combine(work, "reports");
-        string[] arguments = ["--data-root", store, "--lang", language, "--mod", model, "--game", game, "--out", target, "--work", Path.Combine(work, "steps"), "--reports", reports, "--yes", "--non-interactive", "--audit", .. more];
+        string[] arguments = ["--data-root", store, "--lang", language, "--mod", model, "--game", game, "--out", target, "--work", Path.Combine(work, "steps"), "--reports", reports, "--yes", "--non-interactive", "--audit",
+            .. OwnBlender is { } blender ? new[] { "--blender", blender } : [], .. more];
+        // Without the last one it would look for these tools in the folders of an Endfield Studio the user has.
+        Dictionary<string, string> settings = EffTools is not { } manifest ? [] : new()
+        {
+            ["EFMI2EFF_NATIVE_TOOLS_MANIFEST"] = manifest, ["EFMI2EFF_NATIVE_TOOLS_ARCHIVE"] = Path.Combine(Path.GetDirectoryName(manifest)!, EffPackage), ["EFMI2EFF_LOCAL_TOOLS_ONLY"] = "1"
+        };
         var said = new Queue<string>();
-        int code = await StartAsync(program, arguments, line =>
+        int code = await StartAsync(program, arguments, settings, line =>
         {
             if (ParseProgress(line) is { } progress) { step(progress.Stage, progress.Percent); return; }
             said.Enqueue(line);
@@ -206,7 +210,7 @@ internal sealed partial class Studio(string folder)
             : all.LastOrDefault(line => !line.StartsWith("Blender ", StringComparison.Ordinal)) ?? string.Empty;
     }
 
-    private static async Task<int> StartAsync(string program, IEnumerable<string> arguments, Action<string> line, CancellationToken stop)
+    private static async Task<int> StartAsync(string program, IEnumerable<string> arguments, IReadOnlyDictionary<string, string> settings, Action<string> line, CancellationToken stop)
     {
         var start = new ProcessStartInfo(program)
         {
@@ -214,6 +218,7 @@ internal sealed partial class Studio(string folder)
             StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = Path.GetDirectoryName(program)
         };
         foreach (string argument in arguments) start.ArgumentList.Add(argument);
+        foreach ((string name, string value) in settings) start.Environment[name] = value;
         using Process process = Process.Start(start) ?? throw new InvalidOperationException("The converter did not start.");
         process.StandardInput.Close();
         var gate = new object();
@@ -235,12 +240,6 @@ internal sealed partial class Studio(string folder)
             throw;
         }
     }
-
-    [GeneratedRegex(@"^Endfield-Studio-v(?<version>\d{1,5}\.\d{1,5}\.\d{1,5})-win64-tauri\.zip$", RegexOptions.CultureInvariant)]
-    private static partial Regex PackageName();
-
-    [GeneratedRegex("^sha256:(?<sha>[0-9a-fA-F]{64})$", RegexOptions.CultureInvariant)]
-    private static partial Regex Digest();
 
     [GeneratedRegex(@"^[A-Za-z_.]*(Error|Exception): ", RegexOptions.CultureInvariant)]
     private static partial Regex ErrorLine();
