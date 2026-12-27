@@ -1,0 +1,46 @@
+{
+    "plugins":  [
+                    {
+                        "protocol":  1,
+                        "id":  "efmi-to-eff",
+                        "version":  "0.1.0",
+                        "program":  "efmi-to-eff.exe",
+                        "name":  {
+                                     "zh-CN":  "EFMI Mod 转 EFF",
+                                     "en-US":  "EFMI Mods to EFF",
+                                     "ru-RU":  "Моды EFMI в EFF"
+                                 },
+                        "text":  {
+                                     "zh-CN":  "让终末地的旧 EFMI Mod 也能在 EFF 里用。装好后，右键 Mod 点“转成 EFF”。",
+                                     "en-US":  "Makes Endfield\u0027s older EFMI Mods work in EFF. Once installed, right-click a Mod and choose “Convert to EFF”.",
+                                     "ru-RU":  "Позволяет использовать старые моды EFMI для Endfield в EFF. После установки щёлкните мод правой кнопкой и выберите «Преобразовать в EFF»."
+                                 },
+                        "credits":  [
+                                        {
+                                            "name":  "Endfield Studio",
+                                            "author":  "Arborsm",
+                                            "license":  "AGPL-3.0",
+                                            "url":  "https://github.com/Arborsm/Endfield-Studio"
+                                        }
+                                    ],
+                        "actions":  [
+                                        {
+                                            "id":  "convert",
+                                            "on":  "mod",
+                                            "from":  "efmi",
+                                            "to":  "eff",
+                                            "label":  {
+                                                          "zh-CN":  "转成 EFF",
+                                                          "en-US":  "Convert to EFF",
+                                                          "ru-RU":  "Преобразовать в EFF"
+                                                      }
+                                        }
+                                    ],
+                        "file":  {
+                                     "url":  "https://github.com/uyujkk/Integrated_Mod_Manager_Plugins/releases/download/efmi-to-eff-0.1.0/efmi-to-eff-0.1.0.zip",
+                                     "size":  6438864,
+                                     "sha256":  "c397f339836024cb596cc583d8ed499f272ce4321fa512ea2d5656ec209f722f"
+                                 }
+                    }
+                ]
+}

@@ -1,0 +1,63 @@
+namespace ImmPlugins.EfmiToEff;
+
+/// <summary>What the user reads. Plain words only: the reasons in the converter's own words go into "detail", for reports.</summary>
+internal sealed class Texts(string language)
+{
+    private readonly int _column = language.StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? 0 : language.StartsWith("ru", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+
+    private string Pick(string chinese, string english, string russian) => _column switch { 0 => chinese, 2 => russian, _ => english };
+
+    /// <summary>What all of it takes was measured with this version: the user is asked once, before the first byte.</summary>
+    public string FirstTime(Version version) => Pick(
+        $"第一次使用要下载大约 700 MB，装好后占 3 GB 左右：Arborsm 做的 Endfield Studio {version}，还有它要用的工具，比如 Blender。现在开始吗？",
+        $"The first time, about 700 MB have to be downloaded, which take about 3 GB once installed: Endfield Studio {version} by Arborsm and the tools it needs, such as Blender. Start now?",
+        $"При первом использовании нужно скачать около 700 МБ (после установки около 3 ГБ): Endfield Studio {version} автора Arborsm и нужные ей инструменты, например Blender. Начать?");
+
+    public string Cleaned(long bytes) => Pick($"清理好了，释放了 {Size(bytes)}", $"Done, {Size(bytes)} freed", $"Готово, освобождено {Size(bytes)}");
+
+    public string NotCleaned => Pick("没能全部清理，可能正在转换", "Not everything could be removed; a conversion may be running", "Не всё удалось удалить; возможно, идёт преобразование");
+
+    public string NoConnection => Pick("连不上 GitHub，没法下载 Endfield Studio。检查一下网络或代理再试。", "GitHub cannot be reached, so Endfield Studio cannot be downloaded. Check the network or the proxy and try again.",
+        "Не удаётся подключиться к GitHub, поэтому Endfield Studio не скачать. Проверьте сеть или прокси и повторите попытку.");
+
+    public string NotInstalled => Pick("Endfield Studio 没有装好", "Endfield Studio was not installed", "Endfield Studio не установлена");
+
+    public string Prepared => Pick("准备好了", "Ready", "Готово");
+
+    public string Downloading => Pick("正在下载 Endfield Studio", "Downloading Endfield Studio", "Скачивается Endfield Studio");
+
+    public string Unpacking => Pick("正在解压", "Unpacking", "Распаковка");
+
+    /// <summary>A few plain steps for the converter's many.</summary>
+    public string Step(string stage) => stage switch
+    {
+        "index" => Pick("正在读取游戏资源，第一次要几分钟", "Reading the game's files; the first time takes a few minutes", "Чтение файлов игры; в первый раз это займёт несколько минут"),
+        "pipeline" => Pick("正在转换", "Converting", "Преобразование"),
+        _ => Pick("正在准备", "Preparing", "Подготовка")
+    };
+
+    public string Done => Pick("转好了", "Converted", "Преобразован");
+
+    public string Partly(int switches, int parts)
+    {
+        string lost = string.Join(Pick("、", " and ", " и "), new[]
+        {
+            switches > 0 ? Pick($"{switches} 个换装开关", $"{switches} outfit switch(es)", $"переключатели ({switches})") : null,
+            parts > 0 ? Pick($"{parts} 个部件", $"{parts} part(s)", $"части ({parts})") : null
+        }.Where(text => text is not null));
+        return Pick($"转好了，但少了 {lost}", $"Converted, but without {lost}", $"Преобразован, но не сохранились: {lost}");
+    }
+
+    public string NoSwitches => Pick("转好了，但换装开关没有保留下来", "Converted, but its outfit switches were not kept", "Преобразован, но переключатели не сохранились");
+
+    public string Unsure => Pick("转好了，但没法确认有没有少东西，用之前先看一眼", "Converted, but whether anything is missing is not known; have a look first", "Преобразован, но неизвестно, всё ли сохранилось; сначала проверьте");
+
+    public string NoModel => Pick("这个 Mod 转不了：里面没有 EFMI 的模型", "This Mod cannot be converted: it has no EFMI model", "Этот мод нельзя преобразовать: в нём нет модели EFMI");
+
+    public string Modular => Pick("这个 Mod 转不了：它由好几个模块拼成，现在还不支持", "This Mod cannot be converted: it is put together from several modules, which is not supported yet",
+        "Этот мод нельзя преобразовать: он собран из нескольких модулей, это пока не поддерживается");
+
+    public string Failed => Pick("这个 Mod 没转成", "This Mod was not converted", "Этот мод не преобразован");
+
+    private static string Size(long bytes) => $"{Math.Max(1, (int)Math.Round(bytes / 1048576.0))} MB";
+}
