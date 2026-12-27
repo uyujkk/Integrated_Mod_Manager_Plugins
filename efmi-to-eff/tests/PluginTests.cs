@@ -37,6 +37,22 @@ public sealed class PluginTests : IDisposable
         }
         """;
 
+    [Theory]
+    [InlineData(0, "0 B")]
+    [InlineData(55, "55 B")]
+    [InlineData(4096, "4 KB")]
+    [InlineData(1048576, "1 MB")]
+    public async Task CleanupReportsTheSpaceActuallyFreed(int bytes, string expected)
+    {
+        if (bytes > 0)
+        {
+            string inputs = Directory.CreateDirectory(Path.Combine(_root, "data", "data", "inputs")).FullName;
+            File.WriteAllBytes(Path.Combine(inputs, "sample"), new byte[bytes]);
+        }
+        Assert.Equal("清理好了，释放了 " + expected, Text(Assert.Single((await RunAsync("clean")).Lines)));
+        Assert.Equal("清理好了，释放了 0 B", Text(Assert.Single((await RunAsync("clean")).Lines)));
+    }
+
     private static string Compile(string folder)
     {
         Directory.CreateDirectory(folder);

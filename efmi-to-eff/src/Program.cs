@@ -79,8 +79,12 @@ namespace ImmPlugins.EfmiToEff
 
             bool Clean()
             {
-                long bytes = Studio.LeftoverBytes(store);
-                try { Studio.RemoveLeftovers(store); }
+                long bytes;
+                try
+                {
+                    bytes = Studio.LeftoverBytes(store);
+                    Studio.RemoveLeftovers(store);
+                }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Say(("result", "failed"), ("text", texts.NotCleaned), ("detail", ex.Message)); return false; }
                 Say(("result", "done"), ("text", texts.Cleaned(bytes)));
                 return true;

@@ -59,5 +59,10 @@ internal sealed class Texts(string language)
 
     public string Failed => Pick("这个 Mod 没转成", "This Mod was not converted", "Этот мод не преобразован");
 
-    private static string Size(long bytes) => $"{Math.Max(1, (int)Math.Round(bytes / 1048576.0))} MB";
+    private static string Size(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1048576 => $"{Math.Round(bytes / 1024.0)} KB",
+        _ => $"{Math.Round(bytes / 1048576.0)} MB"
+    };
 }
