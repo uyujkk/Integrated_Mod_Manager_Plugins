@@ -31,6 +31,7 @@ namespace ImmPlugins.EfmiToEff
                         if (value is string text) writer.WriteString(name, text);
                         else if (value is bool yes) writer.WriteBoolean(name, yes);
                         else if (value is int number) writer.WriteNumber(name, number);
+                        else if (value is Action<Utf8JsonWriter> write) { writer.WritePropertyName(name); write(writer); }
                     }
                     writer.WriteEndObject();
                 }
@@ -43,7 +44,7 @@ namespace ImmPlugins.EfmiToEff
 
             if (args.Length == 0 || Value("--data") is not { } data)
             {
-                Say(("result", "failed"), ("text", "Usage: efmi-to-eff ask|prepare|run|clean --data FOLDER [--language zh-CN] [--mod FOLDER --game FOLDER --out FOLDER --library FOLDER]"));
+                Say(("result", "failed"), ("text", "Usage: efmi-to-eff ask|state|prepare|run|clean --data FOLDER [--language zh-CN] [--mod FOLDER --game FOLDER --out FOLDER --library FOLDER]"));
                 return 2;
             }
             var texts = new Texts(Value("--language") ?? "en-US");
@@ -55,6 +56,7 @@ namespace ImmPlugins.EfmiToEff
                 switch (args[0])
                 {
                     case "ask": await AskAsync(); return 0;
+                    case "state": await StateAsync(); return 0;
                     case "prepare": return await PrepareAsync() ? 0 : 1;
                     case "clean": return Clean() ? 0 : 1;
                     case "run" when Value("--mod") is { } mod && Value("--game") is { } game && Value("--out") is { } folder: return await ConvertAsync(mod, game, folder) ? 0 : 1;
@@ -68,6 +70,26 @@ namespace ImmPlugins.EfmiToEff
                 if (studio.IsReady) { Say(("ready", true)); return; }
                 ToolList list = await ToolList.LoadAsync(client, data, stop);
                 Say(("ready", false), ("question", texts.FirstTime(list.Studio.Version, studio.MissingBytes(list))));
+            }
+
+            // What it works with, for the manager's list; nothing is downloaded or changed.
+            async Task StateAsync()
+            {
+                (string Name, Version? Version, Version Newest, bool YourOwn)[] modules = [.. studio.Modules(await ToolList.LoadAsync(client, data, stop))];
+                Say(("result", "done"), ("modules", (Action<Utf8JsonWriter>)(writer =>
+                {
+                    writer.WriteStartArray();
+                    foreach ((string name, Version? version, Version newest, bool yours) in modules)
+                    {
+                        writer.WriteStartObject();
+                        writer.WriteString("name", name);
+                        writer.WriteString("version", yours ? texts.YourOwn : version?.ToString() ?? string.Empty);
+                        // Offline it only knows the versions it was built with, which may be older ones.
+                        if (!yours && (version is null || newest > version)) writer.WriteString("newest", newest.ToString());
+                        writer.WriteEndObject();
+                    }
+                    writer.WriteEndArray();
+                })));
             }
 
             bool Clean()
@@ -129,8 +151,28 @@ namespace ImmPlugins.EfmiToEff
                 try
                 {
                     Directory.CreateDirectory(work);
-                    (string? failure, StudioReport? report) = await studio.ConvertAsync(program, models[0], target, game, work, (Value("--language") ?? "").StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? "zh-CN" : "en-US",
-                        more, (stage, percent) => Say(("progress", percent), ("text", texts.Step(stage))), stop);
+                    string times = Path.Combine(data, "times.json");
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    var progress = new ConversionProgress(ConversionProgress.Load(times), () => watch.Elapsed.TotalSeconds);
+                    (int Percent, int Step, bool Reads) shown = (-1, 0, false);
+                    // The lines come from the converter's readers, the moving on from here.
+                    var turn = new object();
+                    void Tell(string? log = null)
+                    {
+                        lock (turn)
+                        {
+                            var now = (progress.Percent, progress.Step, progress.ReadsTheGame);
+                            if (log is null && now == shown) return;
+                            shown = now;
+                            Say(("progress", shown.Percent), ("text", texts.Step(shown.Step, shown.Reads)), ("step", shown.Step + 1), ("steps", ConversionProgress.Steps), ("log", log));
+                        }
+                    }
+                    Tell();
+                    Task<(string? Failure, StudioReport? Report)> converting = studio.ConvertAsync(program, models[0], target, game, work, texts.IsChinese ? "zh-CN" : "en-US", more,
+                        (stage, percent) => { lock (turn) progress.Report(stage, percent); Tell(); }, line => { if (KeyLines.Pick(line, texts) is { } log) Tell(log); }, stop);
+                    while (await Task.WhenAny(converting, Task.Delay(300, CancellationToken.None)) != converting) Tell();
+                    (string? failure, StudioReport? report) = await converting;
+                    if (failure is null && progress.Finish() is { } took) ConversionProgress.Save(times, took);
                     if (failure is not null) return Fail(texts.Failed, failure);
                     string? less = report is null ? texts.Unsure
                         : report.LostSwitches + report.LostParts > 0 ? texts.Partly(report.LostSwitches, report.LostParts)

@@ -273,7 +273,11 @@ public sealed class PluginTests : IDisposable
         string mod = Mod(name, Model + switches);
         (int code, JsonElement[] lines) = await ConvertAsync(mod, Compile(Path.Combine(_root, "studio")));
         Assert.Equal((result, text), (Text(lines[^1], "result"), Text(lines[^1])));
-        Assert.Equal((40, "正在转换"), (lines[0].GetProperty("progress").GetInt32(), Text(lines[0])));
+        JsonElement[] steps = lines[..^1];
+        Assert.Equal((0, 1, 5, "看看 Mod 里有什么"), (steps[0].GetProperty("progress").GetInt32(), steps[0].GetProperty("step").GetInt32(), steps[0].GetProperty("steps").GetInt32(), Text(steps[0])));
+        Assert.Contains(steps, line => Text(line) == "重建模型，绑定骨骼" && line.GetProperty("step").GetInt32() == 3);
+        int[] shown = [.. steps.Select(line => line.GetProperty("progress").GetInt32())];
+        Assert.Equal(shown.Order(), shown);
         Assert.Equal(result == "failed" ? 1 : 0, code);
         if (result == "failed") Assert.Equal("stand-in failure", Text(lines[^1], "detail"));
         else Assert.True(File.Exists(Path.Combine(Text(lines[^1], "folder"), "mod.ini")));
@@ -325,5 +329,92 @@ public sealed class PluginTests : IDisposable
         Assert.Equal("清理好了，释放了 3 MB", Text(Assert.Single((await RunAsync("clean")).Lines)));
         Assert.False(Directory.Exists(Path.Combine(store, "inputs")));
         Assert.True(File.Exists(Path.Combine(store, "dependencies", "blender", "tool")));
+    }
+
+    [Fact]
+    public void TheProgressNeverGoesBackAndNeverStandsStillInALongStep()
+    {
+        double now = 0;
+        var progress = new ConversionProgress(null, () => now);
+        var shown = new List<int>();
+        void Until(double time)
+        {
+            for (; now < time; now += 0.3) shown.Add(progress.Percent);
+        }
+        // As measured: what the converter said, and when.
+        foreach ((double at, int percent) in new[] { (2.1, 12), (2.4, 22), (5.5, 24), (5.6, 34), (7.8, 48), (7.9, 56), (7.9, 66), (21.4, 86), (25.8, 93) })
+        {
+            Until(at);
+            progress.Report("pipeline", percent);
+        }
+        Until(26);
+        Assert.Equal(shown.Order(), shown);
+        Assert.InRange(shown[^1], 90, 99);
+        // The step in which its own number stood at 66 for 13 seconds.
+        int[] export = [.. shown.Skip((int)(8 / 0.3)).Take((int)(13 / 0.3))];
+        int longest = export.GroupBy(value => value).Max(group => group.Count());
+        Assert.True(longest * 0.3 <= 2.5, $"stood still for {longest * 0.3:0.0} s");
+        double[] took = progress.Finish()!;
+        Assert.Equal(13.5, took[3], 0.5);
+        Assert.Equal(took, new ConversionProgress(took, () => 0).Finish() ?? took);
+    }
+
+    [Fact]
+    public void ReadingTheGameFirstTakesItsShareAndTheRestFollows()
+    {
+        double now = 0;
+        var progress = new ConversionProgress([2, 3, 2, 10, 4], () => now);
+        now = 1;
+        progress.Report("index", 0);
+        Assert.True(progress.ReadsTheGame);
+        progress.Report("index", 100);
+        Assert.Equal(70, progress.Percent);
+        // Its own count begins again here.
+        progress.Report("pipeline", 12);
+        Assert.False(progress.ReadsTheGame);
+        Assert.Equal(70, progress.Percent);
+        progress.Report("pipeline", 66);
+        now = 12;
+        Assert.InRange(progress.Percent, 80, 99);
+        Assert.Null(progress.Finish());
+    }
+
+    [Theory]
+    [InlineData("[character] auto-detected zhuangfangyi (x)", "认出角色：zhuangfangyi")]
+    [InlineData("OBJECT C0_Component0___Master_draw_horn: 942 tris, 600 verts", "模型 Master_draw_horn：942 个面")]
+    [InlineData("OBJECT C4_Component4: 23323 tris, 14392 verts", "模型 C4_Component4：23323 个面")]
+    [InlineData("OBJECT C4_Component4.001: 23560 tris, 13284 verts", "模型 C4_Component4.001：23560 个面")]
+    [InlineData("EXPORT_RESULT {'meshes': 36, 'materials': 36, 'textures': 8, 'effects': 0, 'exportSeconds': 8.79}", "导出了 36 个模型、36 个材质、8 张贴图")]
+    [InlineData("SWITCHES_UNMAPPED ['$is_ui_menu', '$b'] (components draw native geometry only)", "没对应上的开关：$is_ui_menu, $b")]
+    [InlineData("SWITCHES_UNMAPPED []", null)]
+    [InlineData("[audit] bones_checked=424 bone_mismatches=0 import=['FINISHED'] geom_objs=37 exp_dds=8 errors=0 warnings=0", "检查了 424 组骨骼：0 个错误，0 个警告")]
+    [InlineData("HEALTH {\"meshes\":36,\"textures\":8,\"switches\":30}", "转好的 Mod：36 个模型、8 张贴图、30 个开关")]
+    [InlineData("HEALTH nothing", null)]
+    [InlineData("[PROGRESS] {\"stage\": \"pipeline\", \"name\": \"\\u6784\\u5efa\", \"percent\": 12}", "构建")]
+    [InlineData("[PROGRESS] {\"stage\": \"index\", \"percent\": 12}", null)]
+    [InlineData("ValueError: no mesh", "ValueError: no mesh")]
+    [InlineData("EFMI-Tools.addon.exceptions", null)]
+    [InlineData("[FAST-STAGE] export: 13.54s", null)]
+    public void OnlyTheLinesThatSaySomethingAreShown(string line, string? shown) => Assert.Equal(shown, KeyLines.Pick(line, new Texts("zh-CN")));
+
+    [Fact]
+    public async Task TheStateNamesEachToolAndItsNewerVersion()
+    {
+        async Task<string[]> StateAsync(Dictionary<string, byte[]>? pages)
+        {
+            JsonElement answer = Assert.Single((await RunAsync(pages, CancellationToken.None, "state")).Lines);
+            Assert.Equal("done", Text(answer, "result"));
+            return [.. answer.GetProperty("modules").EnumerateArray().Select(module => Text(module, "name") + "|" + Text(module, "version") + "|" + (module.TryGetProperty("newest", out JsonElement newest) ? newest.GetString() : "-"))];
+        }
+        byte[] studio = Package("efmi2eff-cli.exe", "Endfield-Studio.exe");
+        Assert.Equal(["Endfield Studio||1.8.0", "EFF Native Tools||2.0.41", "Blender||5.2.5"], await StateAsync(Pages(studio)));
+        Assert.False(Directory.Exists(Path.Combine(_root, "data", "endfield-studio")));
+        Assert.Equal(0, (await RunAsync(Pages(studio), CancellationToken.None, "prepare")).Code);
+        Assert.Equal(["Endfield Studio|1.8.0|-", "EFF Native Tools|2.0.41|-", "Blender|5.2.5|-"], await StateAsync(Pages(studio)));
+        // It looks once a day.
+        File.SetLastWriteTimeUtc(Path.Combine(_root, "data", "tools.json"), DateTime.UtcNow.AddDays(-1));
+        Assert.Equal("Endfield Studio|1.8.0|1.9.0", (await StateAsync(Pages(studio, "1.9.0")))[0]);
+        // Without a network nothing older than what is there is called newer.
+        Assert.DoesNotContain(await StateAsync(null), module => module.StartsWith("Endfield Studio|1.8.0|1.7", StringComparison.Ordinal));
     }
 }

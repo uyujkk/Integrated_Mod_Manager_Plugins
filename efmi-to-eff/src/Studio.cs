@@ -80,6 +80,15 @@ internal sealed partial class Studio(string data, string store)
         if (OwnBlender is not null ? !Has("blender", list.Blender, BlenderProgram) : !HasOtherBlender) yield return ("blender", list.Blender);
     }
 
+    /// <summary>Each program it works with: the version that is there, and the one there should be.</summary>
+    public IEnumerable<(string Name, Version? Version, Version Newest, bool YourOwn)> Modules(ToolList list)
+    {
+        static Version? Of(string? file) => file is null ? null : Version.Parse(Path.GetFileName(Path.GetDirectoryName(file))![1..]);
+        yield return ("Endfield Studio", Of(Converter), list.Studio.Version, false);
+        yield return ("EFF Native Tools", Of(EffTools), list.Eff.Version, false);
+        yield return ("Blender", Of(OwnBlender), list.Blender.Version, OwnBlender is null && HasOtherBlender);
+    }
+
     /// <summary>What still has to come over the network; the converter's own two tools count the first time.</summary>
     public long MissingBytes(ToolList list) => Missing(list).Sum(item => item.Package.Bytes) + (Directory.Exists(Path.Combine(store, "dependencies", "animestudio")) ? 0 : OwnDownloads);
 
@@ -154,7 +163,7 @@ internal sealed partial class Studio(string data, string store)
     /// when it wrote one. It asks nothing, and gets the tools it misses from where its author gets them.
     /// </summary>
     public async Task<(string? Failure, StudioReport? Report)> ConvertAsync(string program, string model, string target, string game, string work, string language, IEnumerable<string> more,
-        Action<string, int?> step, CancellationToken stop)
+        Action<string, int?> step, Action<string> heard, CancellationToken stop)
     {
         string reports = Path.Combine(work, "reports");
         string[] arguments = ["--data-root", store, "--lang", language, "--mod", model, "--game", game, "--out", target, "--work", Path.Combine(work, "steps"), "--reports", reports, "--yes", "--non-interactive", "--audit",
@@ -167,6 +176,7 @@ internal sealed partial class Studio(string data, string store)
         var said = new Queue<string>();
         int code = await StartAsync(program, arguments, settings, line =>
         {
+            heard(line);
             if (ParseProgress(line) is { } progress) { step(progress.Stage, progress.Percent); return; }
             said.Enqueue(line);
             if (said.Count > 200) said.Dequeue();

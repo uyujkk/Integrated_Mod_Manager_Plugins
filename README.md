@@ -19,8 +19,9 @@ A folder with a `plugin.json` and a small program. The manager starts that progr
 | Call | Answer |
 | --- | --- |
 | `ask --data D` | `{"ready": true}`, or `{"ready": false, "question": "…"}` when something has to be downloaded first |
+| `state --data D` | a result with `"modules": [{"name": "…", "version": "…", "newest": "…"}]`; `newest` only when there is a newer version, or none yet |
 | `prepare --data D` | `{"progress": 40, "text": "…"}` …, then a result |
-| `run --data D --mod M --game G --out O --library L` | the same; the result names the new Mod's `folder` |
+| `run --data D --mod M --game G --out O --library L` | the same, and a line may also have `"step": 3, "steps": 5` and `"log": "one key line"`; the result names the new Mod's `folder` |
 | `clean --data D` | a result |
 
 A result is `{"result": "done" \| "partly" \| "failed", "text": "one plain sentence", "detail": "for a report"}`. `--language` is `zh-CN`, `en-US` or `ru-RU`. A plugin writes only into the folders it is given and the temporary folder. The manager ends the program to cancel.

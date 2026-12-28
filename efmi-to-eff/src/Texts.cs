@@ -30,13 +30,35 @@ internal sealed class Texts(string language)
 
     public string Updating => Pick("正在更新 Endfield Studio", "Updating Endfield Studio", "Обновляется Endfield Studio");
 
-    /// <summary>A few plain steps for the converter's many.</summary>
-    public string Step(string stage) => stage switch
+    public bool IsChinese => _column == 0;
+
+    /// <summary>A few plain steps for the converter's many, from 0; see <see cref="ConversionProgress"/>.</summary>
+    public string Step(int step, bool readsTheGame) => step switch
     {
-        "index" => Pick("正在读取游戏资源，第一次要几分钟", "Reading the game's files; the first time takes a few minutes", "Чтение файлов игры; в первый раз это займёт несколько минут"),
-        "pipeline" => Pick("正在转换", "Converting", "Преобразование"),
-        _ => Pick("正在准备", "Preparing", "Подготовка")
+        0 when readsTheGame => Pick("读取游戏资源，第一次要几分钟", "Reading the game's files; the first time takes a few minutes", "Чтение файлов игры; в первый раз это займёт несколько минут"),
+        0 => Pick("看看 Mod 里有什么", "Looking at the Mod", "Просмотр мода"),
+        1 => Pick("加载角色的原版模型", "Loading the character's own model", "Загрузка исходной модели персонажа"),
+        2 => Pick("重建模型，绑定骨骼", "Rebuilding the meshes and their bones", "Восстановление моделей и костей"),
+        3 => Pick("导出模型、贴图和开关", "Exporting meshes, textures and switches", "Экспорт моделей, текстур и переключателей"),
+        _ => Pick("检查转好的 Mod", "Checking the new Mod", "Проверка нового мода")
     };
+
+    public string LogCharacter(string name) => Pick($"认出角色：{name}", $"Character: {name}", $"Персонаж: {name}");
+
+    public string LogMesh(string name, string triangles) => Pick($"模型 {name}：{triangles} 个面", $"Mesh {name}: {triangles} triangles", $"Модель {name}: треугольников {triangles}");
+
+    public string LogExported(string meshes, string materials, string textures)
+        => Pick($"导出了 {meshes} 个模型、{materials} 个材质、{textures} 张贴图", $"Exported {meshes} meshes, {materials} materials, {textures} textures", $"Экспортировано: моделей {meshes}, материалов {materials}, текстур {textures}");
+
+    public string LogUnmapped(string names) => Pick($"没对应上的开关：{names}", $"Switches without a match: {names}", $"Переключатели без соответствия: {names}");
+
+    public string LogAudit(string bones, string errors, string warnings)
+        => Pick($"检查了 {bones} 组骨骼：{errors} 个错误，{warnings} 个警告", $"Checked {bones} bone groups: {errors} errors, {warnings} warnings", $"Проверено групп костей: {bones}; ошибок {errors}, предупреждений {warnings}");
+
+    public string LogHealth(int meshes, int textures, int switches)
+        => Pick($"转好的 Mod：{meshes} 个模型、{textures} 张贴图、{switches} 个开关", $"The new Mod: {meshes} meshes, {textures} textures, {switches} switches", $"Новый мод: моделей {meshes}, текстур {textures}, переключателей {switches}");
+
+    public string YourOwn => Pick("用你电脑上装的", "the one on this PC", "установленный на этом ПК");
 
     public string Done => Pick("转好了", "Converted", "Преобразован");
 
