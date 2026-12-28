@@ -3,7 +3,7 @@
                     {
                         "protocol":  1,
                         "id":  "efmi-to-eff",
-                        "version":  "0.2.0",
+                        "version":  "0.3.0",
                         "program":  "efmi-to-eff.exe",
                         "name":  {
                                      "zh-CN":  "EFMI Mod 转 EFF",
@@ -11,9 +11,9 @@
                                      "ru-RU":  "Моды EFMI в EFF"
                                  },
                         "text":  {
-                                     "zh-CN":  "让终末地的旧 EFMI Mod 也能在 EFF 里用。装好后，右键 Mod 点“转成 EFF”，也可以在“批量”里一次转多个。",
-                                     "en-US":  "Makes Endfield\u0027s older EFMI Mods work in EFF. Once installed, right-click a Mod and choose “Convert to EFF”, or convert several with “Batch”.",
-                                     "ru-RU":  "Позволяет использовать старые моды EFMI для Endfield в EFF. Щёлкните мод правой кнопкой и выберите «Преобразовать в EFF». Для нескольких модов нажмите «Пакетно»."
+                                     "zh-CN":  "将终末地的 EFMI Mod 转换为 EFF 格式。安装后，可在“转换”页批量转换，或右键 Mod 选择“转换为 EFF”。",
+                                     "en-US":  "Makes Endfield\u0027s older EFMI Mods work in EFF. Once installed, convert several on the “Convert” page, or right-click a Mod and choose “Convert to EFF”.",
+                                     "ru-RU":  "Позволяет использовать старые моды EFMI для Endfield в EFF. Несколько модов преобразуются на странице «Преобразование»; для одного щёлкните его правой кнопкой и выберите «Преобразовать в EFF»."
                                  },
                         "credits":  [
                                         {
@@ -30,16 +30,264 @@
                                             "from":  "efmi",
                                             "to":  "eff",
                                             "label":  {
-                                                          "zh-CN":  "转成 EFF",
+                                                          "zh-CN":  "转换为 EFF",
                                                           "en-US":  "Convert to EFF",
                                                           "ru-RU":  "Преобразовать в EFF"
-                                                      }
+                                                      },
+                                            "options":  [
+                                                            {
+                                                                "id":  "shine",
+                                                                "name":  {
+                                                                             "zh-CN":  "高光处理",
+                                                                             "en-US":  "Highlights",
+                                                                             "ru-RU":  "Блики"
+                                                                         },
+                                                                "text":  {
+                                                                             "zh-CN":  "衣服反光异常时选择“减弱”或“布料”。",
+                                                                             "en-US":  "Choose Softer or Fabric when clothes shine too much.",
+                                                                             "ru-RU":  "Выберите «Слабее» или «Ткань», если одежда слишком блестит."
+                                                                         },
+                                                                "choices":  [
+                                                                                {
+                                                                                    "value":  "auto",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "自动",
+                                                                                                 "en-US":  "Automatic",
+                                                                                                 "ru-RU":  "Автоматически"
+                                                                                             }
+                                                                                },
+                                                                                {
+                                                                                    "value":  "original",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "保持原样",
+                                                                                                 "en-US":  "As it is",
+                                                                                                 "ru-RU":  "Без изменений"
+                                                                                             }
+                                                                                },
+                                                                                {
+                                                                                    "value":  "neutral",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "减弱",
+                                                                                                 "en-US":  "Softer",
+                                                                                                 "ru-RU":  "Слабее"
+                                                                                             }
+                                                                                },
+                                                                                {
+                                                                                    "value":  "fabric",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "布料",
+                                                                                                 "en-US":  "Fabric",
+                                                                                                 "ru-RU":  "Ткань"
+                                                                                             }
+                                                                                }
+                                                                            ]
+                                                            },
+                                                            {
+                                                                "id":  "transitions",
+                                                                "name":  {
+                                                                             "zh-CN":  "换装过渡动画",
+                                                                             "en-US":  "Fade when switching",
+                                                                             "ru-RU":  "Плавная смена одежды"
+                                                                         },
+                                                                "text":  {
+                                                                             "zh-CN":  "切换部件时渐隐渐显，会略微增加 EFF 的计算量。",
+                                                                             "en-US":  "Parts fade in and out when they are switched, which gives EFF a little more to do.",
+                                                                             "ru-RU":  "Части плавно появляются и исчезают при переключении; EFF считает немного больше."
+                                                                         },
+                                                                "choices":  [
+                                                                                {
+                                                                                    "value":  "off",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "关闭",
+                                                                                                 "en-US":  "Off",
+                                                                                                 "ru-RU":  "Выкл."
+                                                                                             }
+                                                                                },
+                                                                                {
+                                                                                    "value":  "on",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "开启",
+                                                                                                 "en-US":  "On",
+                                                                                                 "ru-RU":  "Вкл."
+                                                                                             }
+                                                                                }
+                                                                            ]
+                                                            },
+                                                            {
+                                                                "id":  "cutout",
+                                                                "repair":  true,
+                                                                "name":  {
+                                                                             "zh-CN":  "镂空处理",
+                                                                             "en-US":  "Cut-out parts",
+                                                                             "ru-RU":  "Вырезы"
+                                                                         },
+                                                                "text":  {
+                                                                             "zh-CN":  "镂空或透明边缘显示错误时使用。",
+                                                                             "en-US":  "For cut-out or transparent edges that look wrong.",
+                                                                             "ru-RU":  "Если вырезы или прозрачные края выглядят неверно."
+                                                                         },
+                                                                "choices":  [
+                                                                                {
+                                                                                    "value":  "auto",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "自动",
+                                                                                                 "en-US":  "Automatic",
+                                                                                                 "ru-RU":  "Автоматически"
+                                                                                             }
+                                                                                },
+                                                                                {
+                                                                                    "value":  "pixel",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "按像素",
+                                                                                                 "en-US":  "By pixel",
+                                                                                                 "ru-RU":  "По пикселям"
+                                                                                             }
+                                                                                },
+                                                                                {
+                                                                                    "value":  "geometry",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "按模型",
+                                                                                                 "en-US":  "By geometry",
+                                                                                                 "ru-RU":  "По геометрии"
+                                                                                             }
+                                                                                }
+                                                                            ]
+                                                            },
+                                                            {
+                                                                "id":  "shapes",
+                                                                "repair":  true,
+                                                                "name":  {
+                                                                             "zh-CN":  "体型滑块",
+                                                                             "en-US":  "Shape sliders",
+                                                                             "ru-RU":  "Ползунки формы"
+                                                                         },
+                                                                "text":  {
+                                                                             "zh-CN":  "滑块无效时固定为默认体型。",
+                                                                             "en-US":  "Fixes the default shape when the sliders do nothing.",
+                                                                             "ru-RU":  "Закрепляет форму по умолчанию, если ползунки не работают."
+                                                                         },
+                                                                "choices":  [
+                                                                                {
+                                                                                    "value":  "keep",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "保留",
+                                                                                                 "en-US":  "Keep",
+                                                                                                 "ru-RU":  "Сохранить"
+                                                                                             }
+                                                                                },
+                                                                                {
+                                                                                    "value":  "bake",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "固定为默认值",
+                                                                                                 "en-US":  "Fix at the default",
+                                                                                                 "ru-RU":  "Закрепить"
+                                                                                             }
+                                                                                }
+                                                                            ]
+                                                            },
+                                                            {
+                                                                "id":  "body",
+                                                                "repair":  true,
+                                                                "name":  {
+                                                                             "zh-CN":  "原版身体",
+                                                                             "en-US":  "The game\u0027s own body",
+                                                                             "ru-RU":  "Исходное тело"
+                                                                         },
+                                                                "text":  {
+                                                                             "zh-CN":  "Mod 自带完整身体而出现重叠时去除。",
+                                                                             "en-US":  "Left out when the Mod has a whole body of its own and both show.",
+                                                                             "ru-RU":  "Убирается, если в моде есть своё полное тело и видны оба."
+                                                                         },
+                                                                "choices":  [
+                                                                                {
+                                                                                    "value":  "auto",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "自动补全",
+                                                                                                 "en-US":  "Add where needed",
+                                                                                                 "ru-RU":  "Дополнять"
+                                                                                             }
+                                                                                },
+                                                                                {
+                                                                                    "value":  "off",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "不添加",
+                                                                                                 "en-US":  "Leave out",
+                                                                                                 "ru-RU":  "Не добавлять"
+                                                                                             }
+                                                                                }
+                                                                            ]
+                                                            },
+                                                            {
+                                                                "id":  "colors",
+                                                                "repair":  true,
+                                                                "name":  {
+                                                                             "zh-CN":  "颜色开关识别",
+                                                                             "en-US":  "Colour switches",
+                                                                             "ru-RU":  "Переключатели цвета"
+                                                                         },
+                                                                "text":  {
+                                                                             "zh-CN":  "识别出多余的颜色开关或因此失败时关闭。",
+                                                                             "en-US":  "Turned off when it finds colours that are none, or fails over them.",
+                                                                             "ru-RU":  "Отключается, если найдены лишние цвета или из-за них возникает сбой."
+                                                                         },
+                                                                "choices":  [
+                                                                                {
+                                                                                    "value":  "on",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "开启",
+                                                                                                 "en-US":  "On",
+                                                                                                 "ru-RU":  "Вкл."
+                                                                                             }
+                                                                                },
+                                                                                {
+                                                                                    "value":  "off",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "关闭",
+                                                                                                 "en-US":  "Off",
+                                                                                                 "ru-RU":  "Выкл."
+                                                                                             }
+                                                                                }
+                                                                            ]
+                                                            },
+                                                            {
+                                                                "id":  "switches",
+                                                                "repair":  true,
+                                                                "name":  {
+                                                                             "zh-CN":  "换装开关",
+                                                                             "en-US":  "Outfit switches",
+                                                                             "ru-RU":  "Переключатели одежды"
+                                                                         },
+                                                                "text":  {
+                                                                             "zh-CN":  "开关导致转换失败时去除，只保留默认外观。",
+                                                                             "en-US":  "Left out when they make the conversion fail; only the default look stays.",
+                                                                             "ru-RU":  "Убираются, если из-за них преобразование не удаётся; остаётся вид по умолчанию."
+                                                                         },
+                                                                "choices":  [
+                                                                                {
+                                                                                    "value":  "on",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "保留",
+                                                                                                 "en-US":  "Keep",
+                                                                                                 "ru-RU":  "Сохранить"
+                                                                                             }
+                                                                                },
+                                                                                {
+                                                                                    "value":  "off",
+                                                                                    "name":  {
+                                                                                                 "zh-CN":  "去除",
+                                                                                                 "en-US":  "Leave out",
+                                                                                                 "ru-RU":  "Убрать"
+                                                                                             }
+                                                                                }
+                                                                            ]
+                                                            }
+                                                        ]
                                         }
                                     ],
                         "file":  {
-                                     "url":  "https://github.com/uyujkk/Integrated_Mod_Manager_Plugins/releases/download/efmi-to-eff-0.2.0/efmi-to-eff-0.2.0.zip",
-                                     "size":  6461922,
-                                     "sha256":  "c78d6d00d970268e0badef7b0e9e7702ed27795f8ae5722cde312ab2f2d8c7cf"
+                                     "url":  "https://github.com/uyujkk/Integrated_Mod_Manager_Plugins/releases/download/efmi-to-eff-0.3.0/efmi-to-eff-0.3.0.zip",
+                                     "size":  6484762,
+                                     "sha256":  "de194902957b864340a524a974e0b9a277689fc667e2fcf5641b34b9fa3bdc6a"
                                  }
                     }
                 ]
