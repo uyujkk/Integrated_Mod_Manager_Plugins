@@ -52,8 +52,8 @@ public sealed class PluginTests : IDisposable
             string inputs = Directory.CreateDirectory(Path.Combine(_root, "data", "data", "inputs")).FullName;
             File.WriteAllBytes(Path.Combine(inputs, "sample"), new byte[bytes]);
         }
-        Assert.Equal("清理好了，释放了 " + expected, Text(Assert.Single((await RunAsync("clean")).Lines)));
-        Assert.Equal("清理好了，释放了 0 B", Text(Assert.Single((await RunAsync("clean")).Lines)));
+        Assert.Equal("清理完成，已释放 " + expected, Text(Assert.Single((await RunAsync("clean")).Lines)));
+        Assert.Equal("清理完成，已释放 0 B", Text(Assert.Single((await RunAsync("clean")).Lines)));
     }
 
     private static string Compile(string folder)
@@ -262,20 +262,20 @@ public sealed class PluginTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Coat", Switches, "done", "转好了")]
-    [InlineData("Coat Lossy", Switches, "partly", "转好了，但少了 1 个换装开关、2 个部件")]
-    [InlineData("Coat Plain", Switches, "partly", "转好了，但换装开关没有保留下来")]
-    [InlineData("Coat Plain", "", "done", "转好了")]
-    [InlineData("Coat Silent", "", "partly", "转好了，但没法确认有没有少东西，用之前先看一眼")]
-    [InlineData("Coat Broken", "", "failed", "这个 Mod 没转成")]
+    [InlineData("Coat", Switches, "done", "转换完成")]
+    [InlineData("Coat Lossy", Switches, "partly", "转换完成，但缺少 1 个换装开关、2 个部件")]
+    [InlineData("Coat Plain", Switches, "partly", "转换完成，但未保留换装开关")]
+    [InlineData("Coat Plain", "", "done", "转换完成")]
+    [InlineData("Coat Silent", "", "partly", "转换完成，但无法确认是否完整，请在使用前检查")]
+    [InlineData("Coat Broken", "", "failed", "此 Mod 转换失败")]
     public async Task EachResultIsOnePlainSentence(string name, string switches, string result, string text)
     {
         string mod = Mod(name, Model + switches);
         (int code, JsonElement[] lines) = await ConvertAsync(mod, Compile(Path.Combine(_root, "studio")));
         Assert.Equal((result, text), (Text(lines[^1], "result"), Text(lines[^1])));
         JsonElement[] steps = lines[..^1];
-        Assert.Equal((0, 1, 5, "看看 Mod 里有什么"), (steps[0].GetProperty("progress").GetInt32(), steps[0].GetProperty("step").GetInt32(), steps[0].GetProperty("steps").GetInt32(), Text(steps[0])));
-        Assert.Contains(steps, line => Text(line) == "重建模型，绑定骨骼" && line.GetProperty("step").GetInt32() == 3);
+        Assert.Equal((0, 1, 5, "分析 Mod 内容"), (steps[0].GetProperty("progress").GetInt32(), steps[0].GetProperty("step").GetInt32(), steps[0].GetProperty("steps").GetInt32(), Text(steps[0])));
+        Assert.Contains(steps, line => Text(line) == "重建模型与骨骼绑定" && line.GetProperty("step").GetInt32() == 3);
         int[] shown = [.. steps.Select(line => line.GetProperty("progress").GetInt32())];
         Assert.Equal(shown.Order(), shown);
         Assert.Equal(result == "failed" ? 1 : 0, code);
@@ -289,9 +289,9 @@ public sealed class PluginTests : IDisposable
     {
         string plain = Mod("Text only", "[Constants]\n"), modular = Mod("Modular", "[Constants]\n");
         foreach (string part in new[] { "Body", "Hat" }) Mod(Path.Combine("Modular", part), Model);
-        Assert.Equal("这个 Mod 转不了：里面没有 EFMI 的模型", Text(Assert.Single((await ConvertAsync(plain, "none.exe")).Lines)));
-        Assert.Equal("这个 Mod 转不了：它由好几个模块拼成，现在还不支持", Text(Assert.Single((await ConvertAsync(modular, "none.exe")).Lines)));
-        Assert.Equal("Endfield Studio 没有装好", Text(Assert.Single((await RunAsync("run", "--mod", Mod("Coat", Model), "--game", _root, "--out", _root)).Lines)));
+        Assert.Equal("无法转换：此 Mod 不包含 EFMI 模型", Text(Assert.Single((await ConvertAsync(plain, "none.exe")).Lines)));
+        Assert.Equal("无法转换：暂不支持由多个模块组成的 Mod", Text(Assert.Single((await ConvertAsync(modular, "none.exe")).Lines)));
+        Assert.Equal("Endfield Studio 安装失败", Text(Assert.Single((await RunAsync("run", "--mod", Mod("Coat", Model), "--game", _root, "--out", _root)).Lines)));
     }
 
     [Fact]
@@ -326,7 +326,7 @@ public sealed class PluginTests : IDisposable
         await ConvertAsync(Mod("Coat", Model), Compile(Path.Combine(_root, "studio")));
         string store = Path.Combine(_root, "data", "data");
         Assert.True(File.Exists(Path.Combine(store, "inputs", "source.bin")));
-        Assert.Equal("清理好了，释放了 3 MB", Text(Assert.Single((await RunAsync("clean")).Lines)));
+        Assert.Equal("清理完成，已释放 3 MB", Text(Assert.Single((await RunAsync("clean")).Lines)));
         Assert.False(Directory.Exists(Path.Combine(store, "inputs")));
         Assert.True(File.Exists(Path.Combine(store, "dependencies", "blender", "tool")));
     }
@@ -380,15 +380,15 @@ public sealed class PluginTests : IDisposable
     }
 
     [Theory]
-    [InlineData("[character] auto-detected zhuangfangyi (x)", "认出角色：zhuangfangyi")]
-    [InlineData("OBJECT C0_Component0___Master_draw_horn: 942 tris, 600 verts", "模型 Master_draw_horn：942 个面")]
-    [InlineData("OBJECT C4_Component4: 23323 tris, 14392 verts", "模型 C4_Component4：23323 个面")]
-    [InlineData("OBJECT C4_Component4.001: 23560 tris, 13284 verts", "模型 C4_Component4.001：23560 个面")]
-    [InlineData("EXPORT_RESULT {'meshes': 36, 'materials': 36, 'textures': 8, 'effects': 0, 'exportSeconds': 8.79}", "导出了 36 个模型、36 个材质、8 张贴图")]
-    [InlineData("SWITCHES_UNMAPPED ['$is_ui_menu', '$b'] (components draw native geometry only)", "没对应上的开关：$is_ui_menu, $b")]
+    [InlineData("[character] auto-detected zhuangfangyi (x)", "识别角色：zhuangfangyi")]
+    [InlineData("OBJECT C0_Component0___Master_draw_horn: 942 tris, 600 verts", "模型 Master_draw_horn：942 个三角面")]
+    [InlineData("OBJECT C4_Component4: 23323 tris, 14392 verts", "模型 C4_Component4：23323 个三角面")]
+    [InlineData("OBJECT C4_Component4.001: 23560 tris, 13284 verts", "模型 C4_Component4.001：23560 个三角面")]
+    [InlineData("EXPORT_RESULT {'meshes': 36, 'materials': 36, 'textures': 8, 'effects': 0, 'exportSeconds': 8.79}", "已导出 36 个模型、36 个材质、8 张贴图")]
+    [InlineData("SWITCHES_UNMAPPED ['$is_ui_menu', '$b'] (components draw native geometry only)", "未匹配的开关：$is_ui_menu, $b")]
     [InlineData("SWITCHES_UNMAPPED []", null)]
-    [InlineData("[audit] bones_checked=424 bone_mismatches=0 import=['FINISHED'] geom_objs=37 exp_dds=8 errors=0 warnings=0", "检查了 424 组骨骼：0 个错误，0 个警告")]
-    [InlineData("HEALTH {\"meshes\":36,\"textures\":8,\"switches\":30}", "转好的 Mod：36 个模型、8 张贴图、30 个开关")]
+    [InlineData("[audit] bones_checked=424 bone_mismatches=0 import=['FINISHED'] geom_objs=37 exp_dds=8 errors=0 warnings=0", "已检查 424 组骨骼：0 个错误，0 个警告")]
+    [InlineData("HEALTH {\"meshes\":36,\"textures\":8,\"switches\":30}", "转换结果：36 个模型、8 张贴图、30 个开关")]
     [InlineData("HEALTH nothing", null)]
     [InlineData("[PROGRESS] {\"stage\": \"pipeline\", \"name\": \"\\u6784\\u5efa\", \"percent\": 12}", "构建")]
     [InlineData("[PROGRESS] {\"stage\": \"index\", \"percent\": 12}", null)]

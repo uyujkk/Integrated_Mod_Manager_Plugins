@@ -9,9 +9,9 @@
     "ru-RU": "Моды EFMI в EFF"
   },
   "text": {
-    "zh-CN": "让终末地的旧 EFMI Mod 也能在 EFF 里用。装好后，右键 Mod 点“转成 EFF”，也可以在“批量”里一次转多个。",
-    "en-US": "Makes Endfield's older EFMI Mods work in EFF. Once installed, right-click a Mod and choose “Convert to EFF”, or convert several with “Batch”.",
-    "ru-RU": "Позволяет использовать старые моды EFMI для Endfield в EFF. Щёлкните мод правой кнопкой и выберите «Преобразовать в EFF». Для нескольких модов нажмите «Пакетно»."
+    "zh-CN": "将终末地的 EFMI Mod 转换为 EFF 格式。安装后，可在“转换”页批量转换，或右键 Mod 选择“转换为 EFF”。",
+    "en-US": "Makes Endfield's older EFMI Mods work in EFF. Once installed, convert several on the “Convert” page, or right-click a Mod and choose “Convert to EFF”.",
+    "ru-RU": "Позволяет использовать старые моды EFMI для Endfield в EFF. Несколько модов преобразуются на странице «Преобразование»; для одного щёлкните его правой кнопкой и выберите «Преобразовать в EFF»."
   },
   "credits": [
     {
@@ -28,7 +28,7 @@
       "from": "efmi",
       "to": "eff",
       "label": {
-        "zh-CN": "转成 EFF",
+        "zh-CN": "转换为 EFF",
         "en-US": "Convert to EFF",
         "ru-RU": "Преобразовать в EFF"
       }

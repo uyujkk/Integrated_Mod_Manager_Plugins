@@ -42,7 +42,7 @@ A plugin may call another author's program. It downloads that from the author's 
 
 - **efmi-to-eff**：让终末地的旧 EFMI Mod 也能在 EFF 里用。转换由 Arborsm 的 [Endfield Studio](https://github.com/Arborsm/Endfield-Studio)（AGPL-3.0）完成，插件只从作者的发布页下载并调用它。这个仓库里没有它的代码，也不转发它的文件。
 
-在“插件”页安装 **EFMI Mod 转 EFF**，回到终末地 EFMI 仓库，右键一个 Mod 选“转成 EFF”，或点“批量”勾选多个 Mod。首次转换会先询问是否下载 Endfield Studio 和配套工具，下载量约 330 MB，电脑上已经装了 Blender 5.2 的话约 100 MB。装好后占用 2 到 3 GB。
+在“插件”页安装 **EFMI Mod 转 EFF**，回到终末地 EFMI 仓库，右键一个 Mod 选“转换为 EFF”，或点“批量”勾选多个 Mod。首次转换会先询问是否下载 Endfield Studio 和配套工具，下载量约 330 MB，电脑上已经装了 Blender 5.2 的话约 100 MB。装好后占用 2 到 3 GB。
 
 管理器一次转换一个 Mod。打开“下载”可以查看进度、取消或重试。批量转换会跳过 EFF 仓库同一角色下的同名目录，右键单独转换可以另存一份。转换结果默认不启用。如果提示缺少部件或开关，请先检查效果。
 
