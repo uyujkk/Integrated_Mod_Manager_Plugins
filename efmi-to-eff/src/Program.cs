@@ -140,7 +140,7 @@ namespace ImmPlugins.EfmiToEff
             {
                 bool Fail(string text, string? detail = null) { Say(("result", "failed"), ("text", text), ("detail", detail)); return false; }
                 // For trials: another copy than the plugin's own, and more arguments for it after "--".
-                string[] more = Array.IndexOf(args, "--") is >= 0 and var end ? args[(end + 1)..] : [];
+                string[] more = [.. Options.Arguments(args), .. Array.IndexOf(args, "--") is >= 0 and var end ? args[(end + 1)..] : []];
                 IReadOnlyList<string> models = ModFolder.FindModels(mod);
                 if (models.Count != 1) return Fail(models.Count == 0 ? texts.NoModel : texts.Modular);
                 if (Value("--studio") is null && studio.IsReady) await UpdateAsync();
@@ -168,12 +168,16 @@ namespace ImmPlugins.EfmiToEff
                         }
                     }
                     Tell();
-                    Task<(string? Failure, StudioReport? Report)> converting = studio.ConvertAsync(program, models[0], target, game, work, texts.IsChinese ? "zh-CN" : "en-US", more,
+                    Task<(string? Failure, string Output, StudioReport? Report)> converting = studio.ConvertAsync(program, models[0], target, game, work, texts.IsChinese ? "zh-CN" : "en-US", more,
                         (stage, percent) => { lock (turn) progress.Report(stage, percent); Tell(); }, line => { if (KeyLines.Pick(line, texts) is { } log) Tell(log); }, stop);
                     while (await Task.WhenAny(converting, Task.Delay(300, CancellationToken.None)) != converting) Tell();
-                    (string? failure, StudioReport? report) = await converting;
+                    (string? failure, string output, StudioReport? report) = await converting;
                     if (failure is null && progress.Finish() is { } took) ConversionProgress.Save(times, took);
-                    if (failure is not null) return Fail(texts.Failed, failure);
+                    if (failure is not null)
+                    {
+                        Say(("result", "failed"), ("text", texts.Failed), ("detail", failure), ("output", output), ("hints", string.Join(' ', Options.Hints(failure))));
+                        return false;
+                    }
                     string? less = report is null ? texts.Unsure
                         : report.LostSwitches + report.LostParts > 0 ? texts.Partly(report.LostSwitches, report.LostParts)
                         : report.Switches == 0 && ModFolder.HasSwitches(models[0]) ? texts.NoSwitches : null;

@@ -261,6 +261,24 @@ public sealed class PluginTests : IDisposable
         Assert.True(list.Blender.Wants("blender-" + list.Blender.Version + "-windows-x64/blender.exe"));
     }
 
+    [Fact]
+    public void WhatCanBeChosenIsWhatTheConverterIsTold()
+    {
+        Assert.Equal(["--material-highlight-policy", "neutral", "--dissolve-transitions"], Options.Arguments(["run", "--option", "shine=neutral", "--option", "transitions=on"]));
+        // Neither the plugin's own choice nor an unknown one says anything, and what comes after "--" is not ours.
+        Assert.Empty(Options.Arguments(["run", "--option", "shine=auto", "--option", "shine=--install", "--", "--option", "colors=off"]));
+
+        string folder = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(folder, "plugin.json"))) folder = Path.GetDirectoryName(folder)!;
+        using JsonDocument about = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "plugin.json")));
+        string[] offered = [.. about.RootElement.GetProperty("actions")[0].GetProperty("options").EnumerateArray()
+            .SelectMany(option => option.GetProperty("choices").EnumerateArray().Skip(1).Select(choice => option.GetProperty("id").GetString() + "=" + choice.GetProperty("value").GetString()))];
+        Assert.Equal(Options.Choices.Order(), offered.Order());
+
+        Assert.Equal(["shapes=bake", "switches=off"], Options.Hints("Shape key of a toggle has no base"));
+        Assert.Empty(Options.Hints("Not enough space on the disk"));
+    }
+
     [Theory]
     [InlineData("Coat", Switches, "done", "转换完成")]
     [InlineData("Coat Lossy", Switches, "partly", "转换完成，但缺少 1 个换装开关、2 个部件")]
@@ -279,7 +297,11 @@ public sealed class PluginTests : IDisposable
         int[] shown = [.. steps.Select(line => line.GetProperty("progress").GetInt32())];
         Assert.Equal(shown.Order(), shown);
         Assert.Equal(result == "failed" ? 1 : 0, code);
-        if (result == "failed") Assert.Equal("stand-in failure", Text(lines[^1], "detail"));
+        if (result == "failed")
+        {
+            Assert.Equal("stand-in failure", Text(lines[^1], "detail"));
+            Assert.Contains("stand-in failure", Text(lines[^1], "output"), StringComparison.Ordinal);
+        }
         else Assert.True(File.Exists(Path.Combine(Text(lines[^1], "folder"), "mod.ini")));
         Assert.Equal(Model + switches, File.ReadAllText(Path.Combine(mod, "mod.ini")));
     }

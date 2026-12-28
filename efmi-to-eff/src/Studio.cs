@@ -159,10 +159,10 @@ internal sealed partial class Studio(string data, string store)
     }
 
     /// <summary>
-    /// Converts one Mod into <paramref name="target"/>. Returns the converter's reason when it made none, and its report
-    /// when it wrote one. It asks nothing, and gets the tools it misses from where its author gets them.
+    /// Converts one Mod into <paramref name="target"/>. Returns the converter's reason and its last lines when it made none,
+    /// and its report when it wrote one. It asks nothing, and gets the tools it misses from where its author gets them.
     /// </summary>
-    public async Task<(string? Failure, StudioReport? Report)> ConvertAsync(string program, string model, string target, string game, string work, string language, IEnumerable<string> more,
+    public async Task<(string? Failure, string Output, StudioReport? Report)> ConvertAsync(string program, string model, string target, string game, string work, string language, IEnumerable<string> more,
         Action<string, int?> step, Action<string> heard, CancellationToken stop)
     {
         string reports = Path.Combine(work, "reports");
@@ -181,9 +181,9 @@ internal sealed partial class Studio(string data, string store)
             said.Enqueue(line);
             if (said.Count > 200) said.Dequeue();
         }, stop);
-        if (code != 0 || !ModFolder.IsEffMod(target)) return (Reason(said) is { Length: > 0 } reason ? reason : "exit code " + code, null);
+        if (code != 0 || !ModFolder.IsEffMod(target)) return (Reason(said) is { Length: > 0 } reason ? reason : "exit code " + code, Last(said), null);
         string? report = Directory.Exists(reports) ? Directory.EnumerateFiles(reports, "*-conversion-report.json").FirstOrDefault() : null;
-        return (null, report is null ? null : StudioReport.Parse(await File.ReadAllTextAsync(report, stop)));
+        return (null, string.Empty, report is null ? null : StudioReport.Parse(await File.ReadAllTextAsync(report, stop)));
     }
 
     /// <summary>What the converter read out of the game, by far the most of what it keeps. It reads it again when it needs it.</summary>
@@ -209,6 +209,13 @@ internal sealed partial class Studio(string data, string store)
             return (stage, root.TryGetProperty("percent", out JsonElement number) && number.ValueKind == JsonValueKind.Number && number.GetDouble() is >= 0 and <= 100 and var value ? (int)value : null);
         }
         catch (JsonException) { return null; }
+    }
+
+    // Enough to find out what went wrong, for whoever helps with it.
+    private static string Last(IEnumerable<string> lines)
+    {
+        string text = string.Join('\n', lines.TakeLast(60));
+        return text.Length > 8000 ? text[^8000..] : text;
     }
 
     /// <summary>The line that says why, not the stack or Blender's farewell after it.</summary>
