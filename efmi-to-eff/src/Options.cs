@@ -12,6 +12,7 @@ internal static class Options
         ["shine=neutral"] = ["--material-highlight-policy", "neutral"],
         ["shine=fabric"] = ["--material-highlight-policy", "fabric"],
         ["transitions=on"] = ["--dissolve-transitions"],
+        ["physics=on"] = ["--physics", "inherit"],
         ["cutout=pixel"] = ["--cutout-mode", "pixel"],
         ["cutout=geometry"] = ["--cutout-mode", "geometry"],
         ["shapes=bake"] = ["--bake-shapes"],
@@ -26,7 +27,7 @@ internal static class Options
     // The word in the converter's reason, and the choice that leaves out what it stumbled over.
     private static readonly (string Word, string Choice)[] Causes =
     [
-        ("dissolve", "transitions=off"), ("cutout", "cutout=geometry"), ("alpha", "cutout=geometry"), ("shape", "shapes=bake"), ("slider", "shapes=bake"),
+        ("physics", "physics=off"), ("dissolve", "transitions=off"), ("cutout", "cutout=geometry"), ("alpha", "cutout=geometry"), ("shape", "shapes=bake"), ("slider", "shapes=bake"),
         ("body base", "body=off"), ("color", "colors=off"), ("colour", "colors=off"), ("switch", "switches=off"), ("toggle", "switches=off"), ("variant", "switches=off")
     ];
 

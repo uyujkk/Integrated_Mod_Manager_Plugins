@@ -55,8 +55,8 @@ internal sealed class Texts(string language)
     public string LogAudit(string bones, string errors, string warnings)
         => Pick($"已检查 {bones} 组骨骼：{errors} 个错误，{warnings} 个警告", $"Checked {bones} bone groups: {errors} errors, {warnings} warnings", $"Проверено групп костей: {bones}; ошибок {errors}, предупреждений {warnings}");
 
-    public string LogHealth(int meshes, int textures, int switches)
-        => Pick($"转换结果：{meshes} 个模型、{textures} 张贴图、{switches} 个开关", $"The new Mod: {meshes} meshes, {textures} textures, {switches} switches", $"Новый мод: моделей {meshes}, текстур {textures}, переключателей {switches}");
+    public string LogHealth(int meshes, int textures, int switches, bool physics)
+        => Pick($"转换结果：{meshes} 个模型、{textures} 张贴图、{switches} 个开关{(physics ? "，包含物理效果" : string.Empty)}", $"The new Mod: {meshes} meshes, {textures} textures, {switches} switches{(physics ? ", with physics" : string.Empty)}", $"Новый мод: моделей {meshes}, текстур {textures}, переключателей {switches}{(physics ? ", с физикой" : string.Empty)}");
 
     public string YourOwn => Pick("使用本机已安装的版本", "the one on this PC", "установленный на этом ПК");
 

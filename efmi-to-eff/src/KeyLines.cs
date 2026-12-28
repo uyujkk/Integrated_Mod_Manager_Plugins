@@ -29,7 +29,8 @@ internal static partial class KeyLines
         if (Unmapped().Match(line) is { Success: true } lost) return texts.LogUnmapped(lost.Groups[1].Value.Replace("'", string.Empty, StringComparison.Ordinal));
         if (Audit().Match(line) is { Success: true } audit) return texts.LogAudit(audit.Groups[1].Value, audit.Groups[2].Value, audit.Groups[3].Value);
         if (line.StartsWith("HEALTH ", StringComparison.Ordinal))
-            return Json(line["HEALTH ".Length..], root => texts.LogHealth(root.GetProperty("meshes").GetInt32(), root.GetProperty("textures").GetInt32(), root.GetProperty("switches").GetInt32()));
+            return Json(line["HEALTH ".Length..], root => texts.LogHealth(root.GetProperty("meshes").GetInt32(), root.GetProperty("textures").GetInt32(), root.GetProperty("switches").GetInt32(),
+                root.TryGetProperty("physics", out JsonElement physics) && physics.ValueKind == JsonValueKind.True));
         // Its export times are written in Chinese only.
         if (line.StartsWith("[EFF] ", StringComparison.Ordinal)) return texts.IsChinese ? line["[EFF] ".Length..] : null;
         return line.StartsWith("WARNING ", StringComparison.Ordinal) || line.StartsWith("ERROR ", StringComparison.Ordinal) || Failure().IsMatch(line) ? line : null;

@@ -1,7 +1,7 @@
 {
   "protocol": 1,
   "id": "efmi-to-eff",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "program": "efmi-to-eff.exe",
   "name": {
     "zh-CN": "EFMI Mod 转 EFF",
@@ -48,6 +48,15 @@
           "id": "transitions",
           "name": { "zh-CN": "换装过渡动画", "en-US": "Fade when switching", "ru-RU": "Плавная смена одежды" },
           "text": { "zh-CN": "切换部件时渐隐渐显，会略微增加 EFF 的计算量。", "en-US": "Parts fade in and out when they are switched, which gives EFF a little more to do.", "ru-RU": "Части плавно появляются и исчезают при переключении; EFF считает немного больше." },
+          "choices": [
+            { "value": "off", "name": { "zh-CN": "关闭", "en-US": "Off", "ru-RU": "Выкл." } },
+            { "value": "on", "name": { "zh-CN": "开启", "en-US": "On", "ru-RU": "Вкл." } }
+          ]
+        },
+        {
+          "id": "physics",
+          "name": { "zh-CN": "物理效果（实验）", "en-US": "Physics (experimental)", "ru-RU": "Физика (эксперимент)" },
+          "text": { "zh-CN": "沿用游戏原有的头发和布料物理，转换时间约为两倍。未绑定相应骨骼的部件不会摆动，也可能出现穿模。", "en-US": "Uses the game's own physics for hair and cloth; converting takes about twice as long. Parts not bound to those bones do not move, and some may clip.", "ru-RU": "Использует физику волос и ткани из игры; преобразование длится примерно вдвое дольше. Части без нужных костей не двигаются, возможны пересечения." },
           "choices": [
             { "value": "off", "name": { "zh-CN": "关闭", "en-US": "Off", "ru-RU": "Выкл." } },
             { "value": "on", "name": { "zh-CN": "开启", "en-US": "On", "ru-RU": "Вкл." } }

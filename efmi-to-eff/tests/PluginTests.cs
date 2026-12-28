@@ -277,6 +277,8 @@ public sealed class PluginTests : IDisposable
 
         Assert.Equal(["shapes=bake", "switches=off"], Options.Hints("Shape key of a toggle has no base"));
         Assert.Empty(Options.Hints("Not enough space on the disk"));
+        Assert.Equal(["--physics", "inherit"], Options.Arguments(["run", "--option", "physics=on"]));
+        Assert.Equal(["physics=off"], Options.Hints("command failed (1): 04_physics.log"));
     }
 
     [Theory]
@@ -411,6 +413,8 @@ public sealed class PluginTests : IDisposable
     [InlineData("SWITCHES_UNMAPPED []", null)]
     [InlineData("[audit] bones_checked=424 bone_mismatches=0 import=['FINISHED'] geom_objs=37 exp_dds=8 errors=0 warnings=0", "已检查 424 组骨骼：0 个错误，0 个警告")]
     [InlineData("HEALTH {\"meshes\":36,\"textures\":8,\"switches\":30}", "转换结果：36 个模型、8 张贴图、30 个开关")]
+    [InlineData("HEALTH {\"meshes\":36,\"textures\":8,\"switches\":30,\"physics\":true}", "转换结果：36 个模型、8 张贴图、30 个开关，包含物理效果")]
+    [InlineData("HEALTH {\"meshes\":36,\"textures\":8,\"switches\":30,\"physics\":false}", "转换结果：36 个模型、8 张贴图、30 个开关")]
     [InlineData("HEALTH nothing", null)]
     [InlineData("[PROGRESS] {\"stage\": \"pipeline\", \"name\": \"\\u6784\\u5efa\", \"percent\": 12}", "构建")]
     [InlineData("[PROGRESS] {\"stage\": \"index\", \"percent\": 12}", null)]
