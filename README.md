@@ -1,16 +1,44 @@
 # IMM plugins
 
-Optional plugins for [Integrated Mod Manager](https://github.com/uyujkk/Integrated_Mod_Manager). Nothing here is needed for the manager itself: a plugin is for the few who want it, and is downloaded only on their click.
+**English** · [中文](#imm-插件)
 
-| Plugin | What it does | Works with |
-| --- | --- | --- |
-| [efmi-to-eff](efmi-to-eff) | Makes Endfield's older EFMI Mods work in EFF | [Endfield Studio](https://github.com/Arborsm/Endfield-Studio) by Arborsm, AGPL-3.0 |
+Optional plugins for [Integrated Mod Manager](https://github.com/uyujkk/Integrated_Mod_Manager) 5.1.0 and later. The manager works without them. A plugin is downloaded only when you install it on the **Plugins** page.
+
+| Plugin | Version | What it does | Works with |
+| --- | --- | --- | --- |
+| [EFMI Mods to EFF](efmi-to-eff) | 0.3.0 | Converts Endfield's EFMI Mods for EFF | [Endfield Studio](https://github.com/Arborsm/Endfield-Studio) by Arborsm, AGPL-3.0 |
 
 ## Converting Endfield Mods
 
-Install **EFMI Mods to EFF** on the Plugins page. In the Endfield EFMI repository, right-click a Mod and choose **Convert to EFF**, or use **Batch** to select several Mods. The first conversion asks before downloading Endfield Studio and its tools. Allow about 330 MB for the download, or 100 MB when Blender 5.2 is installed already, and 2 to 3 GB on disk.
+1. Open **Plugins** at the bottom of the side bar and install **EFMI Mods to EFF**.
+2. Go to your Endfield repository and open **Convert** in the side bar. Tick the Mods and start. You can also right-click a single Mod and choose **Convert to EFF**.
+3. The first time you are asked whether Endfield Studio and its tools may be downloaded: about 330 MB, or about 100 MB when Blender 5.2 is installed already. They take 2 to 3 GB on disk.
+4. Look at the result in your EFF repository. It is not enabled by itself, and your EFMI Mod stays as it is.
 
-IMM processes one Mod at a time. Open **Downloads** to see progress, cancel a job or retry a failure. A batch skips names already present under the same character in the EFF repository. The right-click action can make another copy. The **Convert** page has the options for the conversion, and when one fails and the error points at an option, it suggests that. Check the converted Mod before enabling it, especially if the result mentions missing switches or parts.
+The first conversion also reads the game's files, which took about 5 minutes on one computer. After that a Mod took less than two minutes. One Mod is converted at a time. You can leave the page meanwhile, but closing the manager stops the conversion.
+
+### Options
+
+| Option | When to use it |
+| --- | --- |
+| Highlights | Clothes shine too much |
+| Fade when switching | Parts should fade in and out when they are switched |
+| Cut-out parts | Cut-out or transparent edges look wrong |
+| Shape sliders | The sliders do nothing |
+| The game's own body | Two bodies show in one place |
+| Colour switches | Colours are found that are none, or the conversion fails over them |
+| Outfit switches | The conversion fails because of the switches; only the default look stays |
+
+The first two apply to every conversion. The others are for Mods that fail or look wrong. When a conversion fails and the error points at an option, the page suggests it.
+
+### What to expect
+
+- A conversion may lose parts or switches. The result says so; have a look in the game as well.
+- Each switch of a converted Mod gets a key, and many of these are also the game's own keys in the open world. Click the switch on the manager's overlay with Alt held, or open a menu first.
+- Physics for hair and cloth is not offered yet, because EFF refuses such Mods for now.
+- EFF's author warns that using EFF may get an account banned. Try it with a second account first.
+
+Something does not work? Open an [issue](https://github.com/uyujkk/Integrated_Mod_Manager_Plugins/issues) with the Mod's name and the text from **Copy the diagnosis**.
 
 ## What a plugin is
 
@@ -32,6 +60,8 @@ An action in `plugin.json` may have `options`: each has an `id`, a `name`, a `te
 
 [tools.json](efmi-to-eff/tools.json) names the versions the plugin downloads, and which parts of their packages a conversion needs. Once a day a [workflow](.github/workflows/endfield-studio.yml) looks for a release of Endfield Studio that is at least a day old. When its arguments, its answers and the tools it wants are the same as before, the workflow points `tools.json` to it, and installed plugins fetch it before their next conversion. Otherwise it opens an issue. GitHub has no copy of the game, so no Mod is converted in this check.
 
+A version that turns out to be worse is put on the `skip` list. The plugin uses 1.8.0 now. 1.8.1 is skipped: it stops the whole conversion when one part of a Mod has faulty mesh data, where 1.8.0 leaves that part out ([Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)).
+
 ## Other authors' programs
 
 A plugin may call another author's program. It downloads that from the author's own release, only the parts it needs, checks their SHA-256, and does not pass it on; none of its code is in this repository. The author, the address and the licence are named in `plugin.json` and shown in the manager.
@@ -40,14 +70,54 @@ A plugin may call another author's program. It downloads that from the author's 
 
 # IMM 插件
 
-[集成化 Mod 管理器](https://github.com/uyujkk/Integrated_Mod_Manager)的可选插件。不装也不影响使用；需要的人点一下才会下载。
+[English](#imm-plugins) · **中文**
 
-- **efmi-to-eff**：让终末地的旧 EFMI Mod 也能在 EFF 里用。转换由 Arborsm 的 [Endfield Studio](https://github.com/Arborsm/Endfield-Studio)（AGPL-3.0）完成，插件只从作者的发布页下载并调用它。这个仓库里没有它的代码，也不转发它的文件。
+[集成化 Mod 管理器](https://github.com/uyujkk/Integrated_Mod_Manager) 5.1.0 及以上版本的可选插件。不装也能正常使用管理器；在“插件”页点了安装才会下载。
 
-在“插件”页安装 **EFMI Mod 转 EFF**，回到终末地 EFMI 仓库，右键一个 Mod 选“转换为 EFF”，或点“批量”勾选多个 Mod。首次转换会先询问是否下载 Endfield Studio 和配套工具，下载量约 330 MB，电脑上已经装了 Blender 5.2 的话约 100 MB。装好后占用 2 到 3 GB。
+| 插件 | 版本 | 作用 | 配合使用 |
+| --- | --- | --- | --- |
+| [EFMI Mod 转 EFF](efmi-to-eff) | 0.3.0 | 把终末地的 EFMI Mod 转成 EFF 的 | Arborsm 的 [Endfield Studio](https://github.com/Arborsm/Endfield-Studio)，AGPL-3.0 |
 
-管理器一次转换一个 Mod。打开“下载”可以查看进度、取消或重试。批量转换会跳过 EFF 仓库同一角色下的同名目录，右键单独转换可以另存一份。“转换”页可以调整转换选项；转换失败时，如果报错指向某个选项，页面会给出建议。转换结果默认不启用。如果提示缺少部件或开关，请先检查效果。
+## 转换终末地 Mod
 
-每个插件是一个小程序，由管理器启动，不会加载进管理器。它只写入管理器给的文件夹和临时文件夹。
+1. 打开左侧栏底部的“插件”，安装“EFMI Mod 转 EFF”。
+2. 切换到终末地仓库，打开左侧栏的“转换”，勾选 Mod 后开始。也可以右键一个 Mod，选“转换为 EFF”。
+3. 第一次会先问你是否下载 Endfield Studio 和配套工具，约 330 MB；电脑上已经装了 Blender 5.2 的话约 100 MB。装好后占用 2 到 3 GB。
+4. 到 EFF 仓库里看结果。转好的 Mod 默认不启用，原来的 EFMI Mod 不动。
 
-[tools.json](efmi-to-eff/tools.json) 写着插件要下载哪些版本，以及只取安装包里的哪些部分。自动任务每天检查一次 Endfield Studio 的新版（发布满一天的）：命令参数、输出格式和需要的工具都没变，就指向新版，已装的插件会在下次转换前自动更新；有变化就开 issue，由人来看。GitHub 上没有游戏文件，所以这个检查不会真的转换 Mod。
+第一次转换还要读取游戏文件，在一台电脑上用了约 5 分钟，之后每个 Mod 不到两分钟。一次只转一个，转换时可以离开这个页面，但退出管理器会停止转换。
+
+### 转换选项
+
+| 选项 | 什么时候用 |
+| --- | --- |
+| 高光处理 | 衣服反光太强 |
+| 换装过渡动画 | 想让部件切换时渐隐渐显 |
+| 镂空处理 | 镂空或透明边缘显示不对 |
+| 体型滑块 | 滑块没有作用 |
+| 原版身体 | 同一个位置出现两个身体 |
+| 颜色开关识别 | 多出了没用的颜色开关，或者因此转换失败 |
+| 换装开关 | 开关导致转换失败；去掉后只保留默认外观 |
+
+前两个对所有转换生效，其余的只在转换失败或效果不对时使用。转换失败时，如果报错指向某个选项，页面会给出建议。
+
+### 使用前了解
+
+- 转换可能会少部件或开关，结果里会提示，也请进游戏看一下。
+- 转换后每个开关会分到一个按键，在大世界里很多和游戏自己的按键重复。可以按住 Alt 点管理器浮窗里的开关，或者先打开菜单再按。
+- 头发和衣服的物理效果暂时不提供，因为这样转出来的 Mod 目前会被 EFF 拒绝。
+- EFF 的作者提醒，使用 EFF 可能导致封号，建议先用小号试。
+
+遇到问题，可以提交 [issue](https://github.com/uyujkk/Integrated_Mod_Manager_Plugins/issues)，写上 Mod 名称，并附上“复制诊断信息”得到的内容。
+
+## 插件怎么工作
+
+每个插件是一个小程序，由管理器启动，不会加载进管理器，只写入管理器给的文件夹和临时文件夹。命令和返回格式见上面的英文部分。
+
+插件会调用其他作者的程序：直接从作者的发布页下载，只取需要的部分，并核对 SHA-256，不转发文件，仓库里也没有对方的代码。作者、地址和许可证会显示在管理器里。
+
+## Endfield Studio 的版本
+
+[tools.json](efmi-to-eff/tools.json) 写明插件使用哪个版本。自动任务每天检查一次发布满一天的新版：命令参数、返回格式和需要的工具都没变，就换到新版，已安装的插件会在下次转换前更新；有变化就开 issue，由人来看。GitHub 上没有游戏文件，所以这个检查不会真的转换 Mod。
+
+有问题的版本会放进跳过列表。现在使用 1.8.0，跳过了 1.8.1：Mod 里有一处网格数据有问题时，1.8.1 会停止整个转换，1.8.0 只跳过那一处（[Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)）。
