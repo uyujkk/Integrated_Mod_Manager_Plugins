@@ -6,7 +6,7 @@ Optional plugins for [Integrated Mod Manager](https://github.com/uyujkk/Integrat
 
 | Plugin | Version | What it does | Works with |
 | --- | --- | --- | --- |
-| [EFMI Mods to EFF](efmi-to-eff) | 0.3.1 | Converts Endfield's EFMI Mods for EFF | [Endfield Studio](https://github.com/Arborsm/Endfield-Studio) by Arborsm, AGPL-3.0 |
+| [EFMI Mods to EFF](efmi-to-eff) | 0.3.2 | Converts Endfield's EFMI Mods for EFF | [Endfield Studio](https://github.com/Arborsm/Endfield-Studio) by Arborsm, AGPL-3.0 |
 
 ## Converting Endfield Mods
 
@@ -34,6 +34,8 @@ The first two apply to every conversion. The others are for Mods that fail or lo
 ### What to expect
 
 - A conversion may lose parts or switches. The result says so; have a look in the game as well.
+- A folder that holds several separate Mods gives one result for each. This needs manager 5.1.1; with 5.1.0, put each Mod into a folder of its own first.
+- Mods put together from modules are not supported yet. An add-on without its main part cannot be converted; the message names what is missing.
 - Each switch of a converted Mod gets a key, and many of these are also the game's own keys in the open world. Click the switch on the manager's overlay with Alt held, or open a menu first.
 - Physics for hair and cloth is not offered yet, because EFF refuses such Mods for now.
 - EFF's author warns that using EFF may get an account banned. Try it with a second account first.
@@ -49,7 +51,7 @@ A folder with a `plugin.json` and a small program. The manager starts that progr
 | `ask --data D` | `{"ready": true}`, or `{"ready": false, "question": "…"}` when something has to be downloaded first |
 | `state --data D` | a result with `"modules": [{"name": "…", "version": "…", "newest": "…"}]`; `newest` only when there is a newer version, or none yet |
 | `prepare --data D` | `{"progress": 40, "text": "…"}` …, then a result |
-| `run --data D --mod M --game G --out O --library L` | the same, and a line may also have `"step": 3, "steps": 5` and `"log": "one key line"`; the result names the new Mod's `folder` |
+| `run --data D --mod M --game G --out O --library L [--several]` | the same, and a line may also have `"step": 3, "steps": 5` and `"log": "one key line"`; the result names the new Mod's `folder`. With `--several` it may name more than one, as `"mods": [{"name": "…", "folder": "…"}]` |
 | `clean --data D` | a result |
 
 A result is `{"result": "done" \| "partly" \| "failed", "text": "one plain sentence", "detail": "for a report"}`. `--language` is `zh-CN`, `en-US` or `ru-RU`. A plugin writes only into the folders it is given and the temporary folder. The manager ends the program to cancel.
@@ -76,7 +78,7 @@ A plugin may call another author's program. It downloads that from the author's 
 
 | 插件 | 版本 | 作用 | 配合使用 |
 | --- | --- | --- | --- |
-| [EFMI Mod 转 EFF](efmi-to-eff) | 0.3.1 | 把终末地的 EFMI Mod 转成 EFF 的 | Arborsm 的 [Endfield Studio](https://github.com/Arborsm/Endfield-Studio)，AGPL-3.0 |
+| [EFMI Mod 转 EFF](efmi-to-eff) | 0.3.2 | 把终末地的 EFMI Mod 转成 EFF 的 | Arborsm 的 [Endfield Studio](https://github.com/Arborsm/Endfield-Studio)，AGPL-3.0 |
 
 ## 转换终末地 Mod
 
@@ -104,6 +106,8 @@ A plugin may call another author's program. It downloads that from the author's 
 ### 使用前了解
 
 - 转换可能会少部件或开关，结果里会提示，也请进游戏看一下。
+- 一个文件夹里有多个独立的 Mod 时，会分别转换。这需要管理器 5.1.1；用 5.1.0 的话，请先把它们放到各自的文件夹里。
+- 由多个模块拼成的 Mod 暂不支持。只有扩展包、缺少主体的 Mod 转不了，提示里会写明缺少哪一部分。
 - 转换后每个开关会分到一个按键，在大世界里很多和游戏自己的按键重复。可以按住 Alt 点管理器浮窗里的开关，或者先打开菜单再按。
 - 头发和衣服的物理效果暂时不提供，因为这样转出来的 Mod 目前会被 EFF 拒绝。
 - EFF 的作者提醒，使用 EFF 可能导致封号，建议先用小号试。

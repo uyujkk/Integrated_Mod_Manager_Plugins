@@ -47,6 +47,11 @@ internal static partial class ModFolder
 
     private static bool IsDisabled(string name) => name.StartsWith("DISABLED", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Every ini file the loader would read, with its text.</summary>
+    public static IEnumerable<(string Path, string Text)> AllInis(string folder)
+        => Directory.EnumerateFiles(folder, "*.ini", Deep).Where(path => !Path.GetRelativePath(folder, path).Split(Path.DirectorySeparatorChar).Any(IsDisabled))
+            .Select(path => (path, Read(path))).Where(ini => ini.Item2 is not null).Select(ini => (ini.path, ini.Item2!));
+
     private static bool DrawsModel(string folder) => Inis(folder).Any(text => OverrideSection().IsMatch(text) && DrawCall().IsMatch(text));
 
     private static IEnumerable<string> Inis(string folder)

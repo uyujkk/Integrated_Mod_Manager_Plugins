@@ -32,6 +32,7 @@ public sealed class PluginTests : IDisposable
                 Directory.CreateDirectory(Path.Combine(store, "inputs")); File.WriteAllText(Path.Combine(store, "inputs", "source.bin"), new string('x', 3000000));
                 Directory.CreateDirectory(Path.Combine(store, "dependencies", "blender")); File.WriteAllText(Path.Combine(store, "dependencies", "blender", "tool"), "kept");
                 if (mod.Contains("Slow")) Thread.Sleep(60000);
+                if (mod.Contains("Add-on")) { Console.Error.WriteLine("RuntimeError: no reconstructed EFMI objects"); return 1; }
                 if (mod.Contains("Broken")) { Console.Error.WriteLine("RuntimeError: stand-in failure"); Console.Error.WriteLine("Blender quit"); return 1; }
                 Directory.CreateDirectory(target); Directory.CreateDirectory(reports);
                 File.WriteAllText(Path.Combine(target, "mod.ini"), "[Mod]\nformat=3\nid=" + Path.GetFileName(target) + "\n");
@@ -324,6 +325,63 @@ public sealed class PluginTests : IDisposable
         Assert.Equal("无法转换：此 Mod 不包含 EFMI 模型", Text(Assert.Single((await ConvertAsync(plain, "none.exe")).Lines)));
         Assert.Equal("无法转换：暂不支持由多个模块组成的 Mod", Text(Assert.Single((await ConvertAsync(modular, "none.exe")).Lines)));
         Assert.Equal("Endfield Studio 安装失败", Text(Assert.Single((await RunAsync("run", "--mod", Mod("Coat", Model), "--game", _root, "--out", _root)).Lines)));
+    }
+
+    [Fact]
+    public async Task AnAddOnWithoutItsMainPartSaysSo()
+    {
+        const string part = "namespace = Maker\\Hero\\Menu\\Hat\n" + Model + "if $\\Maker\\Hero\\Menu\\Core\\Active == 1\n$\\Library\\Glow = 1\n$\\Maker\\Hero\\Menu\\CoreMenu\\Open = 1\n$\\Maker\\Hero\\Menu\\CoreMenu\\Page = 1\nendif\n";
+        string studio = Compile(Path.Combine(_root, "studio"));
+        JsonElement alone = (await ConvertAsync(Mod("Add-on", part), studio)).Lines[^1];
+        Assert.Equal(@"无法转换：此 Mod 是扩展包，缺少主体部分（Maker\Hero\Menu\Core）", Text(alone));
+        Assert.Equal("no reconstructed EFMI objects", Text(alone, "detail"));
+        Assert.Equal("无法转换：无法从此 Mod 中还原模型", Text((await ConvertAsync(Mod("Add-on 2", Model), studio)).Lines[^1]));
+    }
+
+    [Fact]
+    public async Task SeveralModsInOneFolderAreConvertedOneByOne()
+    {
+        string studio = Compile(Path.Combine(_root, "studio")), folder = Path.Combine(_root, "mods", "Coats");
+        Mod(Path.Combine("Coats", "Download", "Long Coat"), "namespace = Maker\\Coat\n" + Model + "run = CommandList\\Maker\\Coat\\Draw\n");
+        Mod(Path.Combine("Coats", "Download", "Short Coat"), "namespace = Maker\\Coat\n" + Model);
+        // A manager that takes one Mod only is told what to do.
+        Assert.Equal("无法转换：此文件夹包含多个独立的 Mod（Long Coat、Short Coat）。请分别放入单独的文件夹后再转换", Text(Assert.Single((await ConvertAsync(folder, studio)).Lines)));
+
+        (int code, JsonElement[] lines) = await RunAsync("run", "--mod", folder, "--game", _root, "--out", Path.Combine(_root, "out"), "--studio", studio, "--several");
+        Assert.Equal((0, "done", "已转换 2 个 Mod，共 2 个"), (code, Text(lines[^1], "result"), Text(lines[^1])));
+        JsonElement[] mods = [.. lines[^1].GetProperty("mods").EnumerateArray()];
+        Assert.Equal(["Long Coat", "Short Coat"], mods.Select(mod => Text(mod, "name")));
+        Assert.All(mods, mod => Assert.True(ModFolder.IsEffMod(Text(mod, "folder"))));
+        Assert.Equal(Text(mods[0], "folder"), Text(lines[^1], "folder"));
+        int[] shown = [.. lines[..^1].Select(line => line.GetProperty("progress").GetInt32())];
+        Assert.Equal(shown.Order(), shown);
+        Assert.Contains(lines, line => Text(line).StartsWith("(2/2) ", StringComparison.Ordinal) && line.GetProperty("progress").GetInt32() >= 50);
+
+        Mod(Path.Combine("Coats", "Download", "Broken Coat"), Model);
+        lines = (await RunAsync("run", "--mod", folder, "--game", _root, "--out", Path.Combine(_root, "out"), "--studio", studio, "--several")).Lines;
+        Assert.Equal(("partly", "已转换 2 个 Mod，共 3 个；Broken Coat：此 Mod 转换失败"), (Text(lines[^1], "result"), Text(lines[^1])));
+        Assert.Equal(4, Directory.GetDirectories(Path.Combine(_root, "out")).Length);
+    }
+
+    [Theory]
+    [InlineData("namespace = Maker\\Menu\\Hat\n", "namespace = Maker\\Menu\\Coat\n", null)]
+    [InlineData("namespace = Hat\n", "run = CommandList\\Hat\\Draw\n", null)]
+    [InlineData("", "", "Menu.ini")]
+    [InlineData("", "", "Core/menu.ini")]
+    [InlineData("", "", "Hat/Second/mod.ini")]
+    public void PartsOfOneModAreNotTakenForSeveral(string hat, string coat, string? more)
+    {
+        string folder = Path.Combine(_root, "mods", "Set");
+        Mod(Path.Combine("Set", "Hat"), hat + Model);
+        Mod(Path.Combine("Set", "Coat"), coat + Model);
+        if (more is not null)
+        {
+            string file = Path.Combine(folder, more);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, more.EndsWith("mod.ini", StringComparison.Ordinal) ? Model : "[Constants]\n");
+        }
+        IReadOnlyList<string> models = ModFolder.FindModels(folder);
+        Assert.Empty(ModParts.Separate(folder, models));
     }
 
     [Fact]
