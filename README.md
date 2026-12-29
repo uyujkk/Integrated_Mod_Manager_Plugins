@@ -6,7 +6,7 @@ Optional plugins for [Integrated Mod Manager](https://github.com/uyujkk/Integrat
 
 | Plugin | Version | What it does | Works with |
 | --- | --- | --- | --- |
-| [EFMI Mods to EFF](efmi-to-eff) | 0.3.0 | Converts Endfield's EFMI Mods for EFF | [Endfield Studio](https://github.com/Arborsm/Endfield-Studio) by Arborsm, AGPL-3.0 |
+| [EFMI Mods to EFF](efmi-to-eff) | 0.3.1 | Converts Endfield's EFMI Mods for EFF | [Endfield Studio](https://github.com/Arborsm/Endfield-Studio) by Arborsm, AGPL-3.0 |
 
 ## Converting Endfield Mods
 
@@ -76,7 +76,7 @@ A plugin may call another author's program. It downloads that from the author's 
 
 | 插件 | 版本 | 作用 | 配合使用 |
 | --- | --- | --- | --- |
-| [EFMI Mod 转 EFF](efmi-to-eff) | 0.3.0 | 把终末地的 EFMI Mod 转成 EFF 的 | Arborsm 的 [Endfield Studio](https://github.com/Arborsm/Endfield-Studio)，AGPL-3.0 |
+| [EFMI Mod 转 EFF](efmi-to-eff) | 0.3.1 | 把终末地的 EFMI Mod 转成 EFF 的 | Arborsm 的 [Endfield Studio](https://github.com/Arborsm/Endfield-Studio)，AGPL-3.0 |
 
 ## 转换终末地 Mod
 

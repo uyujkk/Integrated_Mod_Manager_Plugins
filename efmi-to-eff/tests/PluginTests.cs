@@ -27,6 +27,8 @@ public sealed class PluginTests : IDisposable
                 Func<string, string> value = name => a[Array.IndexOf(a, name) + 1];
                 string mod = value("--mod"), target = value("--out"), reports = value("--reports"), store = value("--data-root");
                 Console.WriteLine("[PROGRESS] {\"stage\": \"pipeline\", \"name\": \"slotmap\", \"percent\": 40}");
+                if (mod.Contains("Reading"))
+                    foreach (string name in new[] { "scan", "index", "index", "index", "index", "index", "scan" }) Console.WriteLine("[PROGRESS] {\"stage\": \"index\", \"name\": \"" + name + "\", \"percent\": 50}");
                 Directory.CreateDirectory(Path.Combine(store, "inputs")); File.WriteAllText(Path.Combine(store, "inputs", "source.bin"), new string('x', 3000000));
                 Directory.CreateDirectory(Path.Combine(store, "dependencies", "blender")); File.WriteAllText(Path.Combine(store, "dependencies", "blender", "tool"), "kept");
                 if (mod.Contains("Slow")) Thread.Sleep(60000);
@@ -304,6 +306,14 @@ public sealed class PluginTests : IDisposable
         }
         else Assert.True(File.Exists(Path.Combine(Text(lines[^1], "folder"), "mod.ini")));
         Assert.Equal(Model + switches, File.ReadAllText(Path.Combine(mod, "mod.ini")));
+    }
+
+    [Fact]
+    public async Task ALineThatIsSaidAgainAndAgainIsInTheLogOnce()
+    {
+        JsonElement[] lines = (await ConvertAsync(Mod("Coat Reading", Model), Compile(Path.Combine(_root, "studio")))).Lines;
+        string[] log = [.. lines.Where(line => line.TryGetProperty("log", out _)).Select(line => Text(line, "log"))];
+        Assert.Equal(["slotmap", "scan", "index", "scan"], log);
     }
 
     [Fact]

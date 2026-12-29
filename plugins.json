@@ -3,7 +3,7 @@
                     {
                         "protocol":  1,
                         "id":  "efmi-to-eff",
-                        "version":  "0.3.0",
+                        "version":  "0.3.1",
                         "program":  "efmi-to-eff.exe",
                         "name":  {
                                      "zh-CN":  "EFMI Mod 转 EFF",
@@ -285,9 +285,9 @@
                                         }
                                     ],
                         "file":  {
-                                     "url":  "https://github.com/uyujkk/Integrated_Mod_Manager_Plugins/releases/download/efmi-to-eff-0.3.0/efmi-to-eff-0.3.0.zip",
-                                     "size":  6484762,
-                                     "sha256":  "de194902957b864340a524a974e0b9a277689fc667e2fcf5641b34b9fa3bdc6a"
+                                     "url":  "https://github.com/uyujkk/Integrated_Mod_Manager_Plugins/releases/download/efmi-to-eff-0.3.1/efmi-to-eff-0.3.1.zip",
+                                     "size":  6484845,
+                                     "sha256":  "02b3cada1f185e4c43203a75020c303e53dfadbd63232220029017e3a1bacbba"
                                  }
                     }
                 ]

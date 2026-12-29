@@ -157,10 +157,14 @@ namespace ImmPlugins.EfmiToEff
                     (int Percent, int Step, bool Reads) shown = (-1, 0, false);
                     // The lines come from the converter's readers, the moving on from here.
                     var turn = new object();
+                    string? written = null;
                     void Tell(string? log = null)
                     {
                         lock (turn)
                         {
+                            // While it reads the game, the converter repeats one line with every bit of progress.
+                            if (log == written) log = null;
+                            written = log ?? written;
                             var now = (progress.Percent, progress.Step, progress.ReadsTheGame);
                             if (log is null && now == shown) return;
                             shown = now;
