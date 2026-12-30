@@ -2,7 +2,10 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text.Json;
 using ImmPlugins.EfmiToEff;
 
@@ -38,6 +41,10 @@ public sealed class PluginTests : IDisposable
                 File.WriteAllText(Path.Combine(target, "mod.ini"), "[Mod]\nformat=3\nid=" + Path.GetFileName(target) + "\n");
                 File.WriteAllText(Path.Combine(target, ".eff-studio-export.json"), "{\"efmi_path\": \"" + mod.Replace("\\", "\\\\") + "\"}");
                 if (mod.Contains("Odd")) File.WriteAllText(Path.Combine(target, "body.effres"), "of another make");
+                if (mod.Contains("Private")) {
+                    var own = new System.Security.AccessControl.FileSecurity(); own.SetSecurityDescriptorSddlForm("D:P(A;;FA;;;OW)(A;;FA;;;SY)(A;;FA;;;BA)", System.Security.AccessControl.AccessControlSections.Access);
+                    File.SetAccessControl(Path.Combine(target, "mod.ini"), own);
+                }
                 if (!mod.Contains("Silent")) File.WriteAllText(Path.Combine(reports, "x-conversion-report.json"),
                     mod.Contains("Lossy") ? "{\"switches\": [1], \"switches_unmapped\": [\"$sleeve\", \"$is_ui_menu\", \"$help\"], \"skipped_unmapped_components\": [1, 2]}" : mod.Contains("Plain") ? "{\"switches\": []}" : "{\"switches\": [1, 2]}");
                 return 0;
@@ -284,6 +291,22 @@ public sealed class PluginTests : IDisposable
         Assert.Empty(Options.Hints("Not enough space on the disk"));
         Assert.Equal(["--physics", "inherit"], Options.Arguments(["run", "--option", "physics=on"]));
         Assert.Equal(["physics=off"], Options.Hints("command failed (1): 04_physics.log"));
+    }
+
+    // The converter keeps most files to their owner and administrators, and a manager without those rights could not read them.
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public async Task TheFilesOfANewModCanBeReadByWhoeverReadsItsFolder()
+    {
+        JsonElement answer = (await ConvertAsync(Mod("Coat Private", Model), Compile(Path.Combine(_root, "studio")))).Lines[^1];
+        Assert.Equal("done", Text(answer, "result"));
+        string ini = Path.Combine(Text(answer, "folder"), "mod.ini"), other = Path.Combine(_root, "other.txt");
+        File.WriteAllText(other, string.Empty);
+        static string[] Rules(string file) => [.. new FileInfo(file).GetAccessControl().GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>()
+            .Select(rule => $"{rule.IdentityReference} {rule.FileSystemRights} {rule.IsInherited}").Order()];
+        Assert.False(new FileInfo(ini).GetAccessControl().AreAccessRulesProtected);
+        Assert.Equal(Rules(other), Rules(ini));
+        Assert.StartsWith("[Mod]", File.ReadAllText(ini));
     }
 
     // EFF refused what the converters before 1.8.2 made of the game's physics.
