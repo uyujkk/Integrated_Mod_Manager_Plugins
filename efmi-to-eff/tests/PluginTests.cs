@@ -36,6 +36,8 @@ public sealed class PluginTests : IDisposable
                 if (mod.Contains("Broken")) { Console.Error.WriteLine("RuntimeError: stand-in failure"); Console.Error.WriteLine("Blender quit"); return 1; }
                 Directory.CreateDirectory(target); Directory.CreateDirectory(reports);
                 File.WriteAllText(Path.Combine(target, "mod.ini"), "[Mod]\nformat=3\nid=" + Path.GetFileName(target) + "\n");
+                File.WriteAllText(Path.Combine(target, ".eff-studio-export.json"), "{\"efmi_path\": \"" + mod.Replace("\\", "\\\\") + "\"}");
+                if (mod.Contains("Odd")) File.WriteAllText(Path.Combine(target, "body.effres"), "of another make");
                 if (!mod.Contains("Silent")) File.WriteAllText(Path.Combine(reports, "x-conversion-report.json"),
                     mod.Contains("Lossy") ? "{\"switches\": [1], \"switches_unmapped\": [\"$sleeve\", \"$is_ui_menu\", \"$help\"], \"skipped_unmapped_components\": [1, 2]}" : mod.Contains("Plain") ? "{\"switches\": []}" : "{\"switches\": [1, 2]}");
                 return 0;
@@ -288,6 +290,8 @@ public sealed class PluginTests : IDisposable
     [InlineData("Coat Plain", Switches, "partly", "转换完成，但未保留换装开关")]
     [InlineData("Coat Plain", "", "done", "转换完成")]
     [InlineData("Coat Silent", "", "partly", "转换完成，但无法确认是否完整，请在使用前检查")]
+    [InlineData("Coat Odd", Switches, "partly", "转换完成；文件中可能仍包含本机文件夹路径，分享前请注意")]
+    [InlineData("Coat Odd Plain", Switches, "partly", "转换完成，但未保留换装开关；文件中可能仍包含本机文件夹路径，分享前请注意")]
     [InlineData("Coat Broken", "", "failed", "此 Mod 转换失败")]
     public async Task EachResultIsOnePlainSentence(string name, string switches, string result, string text)
     {
@@ -305,7 +309,11 @@ public sealed class PluginTests : IDisposable
             Assert.Equal("stand-in failure", Text(lines[^1], "detail"));
             Assert.Contains("stand-in failure", Text(lines[^1], "output"), StringComparison.Ordinal);
         }
-        else Assert.True(File.Exists(Path.Combine(Text(lines[^1], "folder"), "mod.ini")));
+        else
+        {
+            Assert.True(File.Exists(Path.Combine(Text(lines[^1], "folder"), "mod.ini")));
+            Assert.Equal($"{{\"efmi_path\": \"{name}\"}}", File.ReadAllText(Path.Combine(Text(lines[^1], "folder"), ".eff-studio-export.json")));
+        }
         Assert.Equal(Model + switches, File.ReadAllText(Path.Combine(mod, "mod.ini")));
     }
 
