@@ -28,7 +28,7 @@ The first conversion also reads the game's files, which took about 5 minutes on 
 | The game's own body | Two bodies show in one place |
 | Colour switches | Colours are found that are none, or the conversion fails over them |
 | Outfit switches | The conversion fails because of the switches; only the default look stays |
-| Physics (experimental) | Hair and clothes should move. It is off by default; have a look in the game for parts that pass through each other |
+| Physics (experimental) | Not available for now: with some characters the game stops responding ([EFF issue 40](https://github.com/ssice-a/EFF/issues/40)) |
 
 The first two apply to every conversion. The others are for Mods that fail or look wrong. When a conversion fails and the error points at an option, the page suggests it.
 
@@ -38,7 +38,7 @@ The first two apply to every conversion. The others are for Mods that fail or lo
 - A folder that holds several separate Mods gives one result for each. This needs manager 5.1.1; with 5.1.0, put each Mod into a folder of its own first.
 - Mods put together from modules are not supported yet. An add-on without its main part cannot be converted; the message names what is missing.
 - Each switch of a converted Mod gets a key, and many of these are also the game's own keys in the open world. Click the switch on the manager's overlay with Alt held, or open a menu first.
-- Physics for hair and cloth is experimental and follows the game's own model. Parts the original Mod added stay stiff where the game has no bones for them.
+- Converted Mods have no physics of their own for hair and cloth. The option for it is not available until the game no longer stops responding with some characters.
 - EFF's author warns that using EFF may get an account banned. Try it with a second account first.
 
 Something does not work? Open an [issue](https://github.com/uyujkk/Integrated_Mod_Manager_Plugins/issues) with the Mod's name and the text from **Copy the diagnosis**.
@@ -57,7 +57,7 @@ A folder with a `plugin.json` and a small program. The manager starts that progr
 
 A result is `{"result": "done" \| "partly" \| "failed", "text": "one plain sentence", "detail": "for a report"}`. `--language` is `zh-CN`, `en-US` or `ru-RU`. A plugin writes only into the folders it is given and the temporary folder. The manager ends the program to cancel.
 
-An action in `plugin.json` may have `options`: each has an `id`, a `name`, a `text` and `choices`, the first of which is used unless the user picks another. `"repair": true` marks one that is only for Mods that fail or look wrong. `run` gets every other choice as `--option id=value`. A failed result may add `"output"`, the last lines of the program it calls, and `"hints"`, the choices that may help, as in `"shapes=bake switches=off"`.
+An action in `plugin.json` may have `options`: each has an `id`, a `name`, a `text` and `choices`, the first of which is used unless the user picks another. `"repair": true` marks one that is only for Mods that fail or look wrong, `"advanced": true` one about how the plugin works, and `"unavailable": true` one that is shown but cannot be chosen for now; its `text` says why. `run` gets every other choice as `--option id=value`. A failed result may add `"output"`, the last lines of the program it calls, and `"hints"`, the choices that may help, as in `"shapes=bake switches=off"`.
 
 ## Newer versions of Endfield Studio
 
@@ -101,7 +101,7 @@ A plugin may call another author's program. It downloads that from the author's 
 | 原版身体 | 同一个位置出现两个身体 |
 | 颜色开关识别 | 多出了没用的颜色开关，或者因此转换失败 |
 | 换装开关 | 开关导致转换失败；去掉后只保留默认外观 |
-| 物理效果（实验） | 想让头发和衣服动起来。默认关闭，转换后请进游戏看有没有穿模 |
+| 物理效果（实验） | 暂不可用：个别角色会导致游戏停止响应（[EFF issue 40](https://github.com/ssice-a/EFF/issues/40)） |
 
 前两个对所有转换生效，其余的只在转换失败或效果不对时使用。转换失败时，如果报错指向某个选项，页面会给出建议。
 
@@ -111,7 +111,7 @@ A plugin may call another author's program. It downloads that from the author's 
 - 一个文件夹里有多个独立的 Mod 时，会分别转换。这需要管理器 5.1.1；用 5.1.0 的话，请先把它们放到各自的文件夹里。
 - 由多个模块拼成的 Mod 暂不支持。只有扩展包、缺少主体的 Mod 转不了，提示里会写明缺少哪一部分。
 - 转换后每个开关会分到一个按键，在大世界里很多和游戏自己的按键重复。可以按住 Alt 点管理器浮窗里的开关，或者先打开菜单再按。
-- 头发和衣服的物理效果是实验功能，沿用游戏原版模型的物理。原 Mod 新增的部件，如果原版没有对应的骨骼，就不会动。
+- 转换后的 Mod 不带头发和衣服的物理效果。这个选项会让个别角色在加载时卡死游戏，解决之前不开放。
 - EFF 的作者提醒，使用 EFF 可能导致封号，建议先用小号试。
 
 遇到问题，可以提交 [issue](https://github.com/uyujkk/Integrated_Mod_Manager_Plugins/issues)，写上 Mod 名称，并附上“复制诊断信息”得到的内容。

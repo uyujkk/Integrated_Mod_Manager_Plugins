@@ -12,7 +12,9 @@ internal static class Options
         ["shine=neutral"] = ["--material-highlight-policy", "neutral"],
         ["shine=fabric"] = ["--material-highlight-policy", "fabric"],
         ["transitions=on"] = ["--dissolve-transitions"],
-        ["physics=on"] = ["--physics", "inherit"],
+        // Not available, also where an older manager still offers it: with chr_0030_zhuangfy the game hangs (EFF issue 40).
+        // It was ["--physics", "inherit"].
+        ["physics=on"] = [],
         // Nothing for the converter: see UsesSpareGraphics.
         ["spare-graphics=off"] = [],
         ["cutout=pixel"] = ["--cutout-mode", "pixel"],

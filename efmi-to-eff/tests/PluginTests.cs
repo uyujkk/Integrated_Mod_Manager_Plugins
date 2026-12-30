@@ -292,7 +292,8 @@ public sealed partial class PluginTests : IDisposable
 
         Assert.Equal(["shapes=bake", "switches=off"], Options.Hints("Shape key of a toggle has no base"));
         Assert.Empty(Options.Hints("Not enough space on the disk"));
-        Assert.Equal(["--physics", "inherit"], Options.Arguments(["run", "--option", "physics=on"]));
+        Assert.Empty(Options.Arguments(["run", "--option", "physics=on"]));
+        Assert.True(about.RootElement.GetProperty("actions")[0].GetProperty("options").EnumerateArray().Single(option => option.GetProperty("id").GetString() == "physics").GetProperty("unavailable").GetBoolean());
         Assert.Equal(["physics=off"], Options.Hints("command failed (1): 04_physics.log"));
     }
 
@@ -321,8 +322,10 @@ public sealed partial class PluginTests : IDisposable
     public async Task PhysicsNeedsAConverterThatEffAccepts(string studio, string result, string text)
     {
         string mod = Mod("Coat", Model), program = Compile(Path.Combine(_root, studio));
-        Task<(int Code, JsonElement[] Lines)> Run(string choice) => RunAsync("run", "--option", "physics=" + choice, "--mod", mod, "--game", _root, "--out", Path.Combine(_root, "out"), "--studio", program);
-        JsonElement answer = (await Run("on")).Lines[^1];
+        Task<(int Code, JsonElement[] Lines)> Run(string choice, params string[] more) => RunAsync(["run", "--option", "physics=" + choice, "--mod", mod, "--game", _root, "--out", Path.Combine(_root, "out"), "--studio", program, .. more]);
+        // The option does nothing at present; only a trial asks for it.
+        Assert.Equal("转换完成", Text((await Run("on")).Lines[^1]));
+        JsonElement answer = (await Run("off", "--", "--physics", "inherit")).Lines[^1];
         Assert.Equal((result, text), (Text(answer, "result"), Text(answer)));
         Assert.Equal("转换完成", Text((await Run("off")).Lines[^1]));
     }

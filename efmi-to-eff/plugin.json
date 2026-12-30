@@ -56,21 +56,21 @@
           ]
         },
         {
-          "id": "physics",
-          "name": { "zh-CN": "物理效果（实验）", "en-US": "Physics (experimental)", "ru-RU": "Физика (эксперимент)" },
-          "text": { "zh-CN": "沿用游戏原有的头发和布料物理，转换时间约为两倍。未绑定相应骨骼的部件不会摆动，也可能出现穿模。", "en-US": "Uses the game's own physics for hair and cloth; converting takes about twice as long. Parts not bound to those bones do not move, and some may clip.", "ru-RU": "Использует физику волос и ткани из игры; преобразование длится примерно вдвое дольше. Части без нужных костей не двигаются, возможны пересечения." },
-          "choices": [
-            { "value": "off", "name": { "zh-CN": "关闭", "en-US": "Off", "ru-RU": "Выкл." } },
-            { "value": "on", "name": { "zh-CN": "开启", "en-US": "On", "ru-RU": "Вкл." } }
-          ]
-        },
-        {
           "id": "spare-graphics", "advanced": true,
           "name": { "zh-CN": "使用核显/CPU 压缩贴图", "en-US": "Compress textures on integrated graphics or CPU", "ru-RU": "Сжимать текстуры на встроенной графике или процессоре" },
           "text": { "zh-CN": "不占用独立显卡，游戏运行时也可转换。优先使用核显，没有核显时使用 CPU。关闭后使用独立显卡，游戏运行时转换会等待。", "en-US": "Leaves the graphics card alone, so Mods can be converted while the game runs. Uses the integrated graphics, or the CPU where there is none. When off, the graphics card is used and conversions wait for the game to be closed.", "ru-RU": "Не занимает видеокарту, поэтому моды можно преобразовывать во время игры. Используется встроенная графика, а без неё процессор. Если выключено, работает видеокарта, и преобразование ждёт закрытия игры." },
           "choices": [
             { "value": "on", "besideGame": true, "name": { "zh-CN": "开启", "en-US": "On", "ru-RU": "Вкл." } },
             { "value": "off", "name": { "zh-CN": "关闭", "en-US": "Off", "ru-RU": "Выкл." } }
+          ]
+        },
+        {
+          "id": "physics", "advanced": true, "unavailable": true,
+          "name": { "zh-CN": "物理效果（实验）", "en-US": "Physics (experimental)", "ru-RU": "Физика (эксперимент)" },
+          "text": { "zh-CN": "沿用游戏原有的头发和布料物理。可能导致游戏停止响应，暂不可用。", "en-US": "Uses the game's own physics for hair and cloth. It can make the game stop responding, so it is not available for now.", "ru-RU": "Использует физику волос и ткани из игры. Из-за неё игра может перестать отвечать, поэтому пока недоступно." },
+          "choices": [
+            { "value": "off", "name": { "zh-CN": "关闭", "en-US": "Off", "ru-RU": "Выкл." } },
+            { "value": "on", "name": { "zh-CN": "开启", "en-US": "On", "ru-RU": "Вкл." } }
           ]
         },
         {
