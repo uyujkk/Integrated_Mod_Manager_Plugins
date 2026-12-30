@@ -63,6 +63,15 @@
           ]
         },
         {
+          "id": "spare-graphics", "advanced": true,
+          "name": { "zh-CN": "使用核显/CPU 压缩贴图", "en-US": "Compress textures on integrated graphics or CPU", "ru-RU": "Сжимать текстуры на встроенной графике или процессоре" },
+          "text": { "zh-CN": "不占用独立显卡，游戏运行时也可转换。优先使用核显，没有核显时使用 CPU。关闭后使用独立显卡，游戏运行时转换会等待。", "en-US": "Leaves the graphics card alone, so Mods can be converted while the game runs. Uses the integrated graphics, or the CPU where there is none. When off, the graphics card is used and conversions wait for the game to be closed.", "ru-RU": "Не занимает видеокарту, поэтому моды можно преобразовывать во время игры. Используется встроенная графика, а без неё процессор. Если выключено, работает видеокарта, и преобразование ждёт закрытия игры." },
+          "choices": [
+            { "value": "on", "besideGame": true, "name": { "zh-CN": "开启", "en-US": "On", "ru-RU": "Вкл." } },
+            { "value": "off", "name": { "zh-CN": "关闭", "en-US": "Off", "ru-RU": "Выкл." } }
+          ]
+        },
+        {
           "id": "cutout", "repair": true,
           "name": { "zh-CN": "镂空处理", "en-US": "Cut-out parts", "ru-RU": "Вырезы" },
           "text": { "zh-CN": "镂空或透明边缘显示错误时使用。", "en-US": "For cut-out or transparent edges that look wrong.", "ru-RU": "Если вырезы или прозрачные края выглядят неверно." },

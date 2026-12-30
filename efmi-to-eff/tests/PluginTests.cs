@@ -12,7 +12,7 @@ using ImmPlugins.EfmiToEff;
 namespace EfmiToEff.Tests;
 
 /// <summary>The plugin as the Mod manager calls it, with a stand-in for Endfield Studio's converter and its release.</summary>
-public sealed class PluginTests : IDisposable
+public sealed partial class PluginTests : IDisposable
 {
     private const string Model = "[TextureOverrideBody]\nhash = 12345678\ndrawindexed = 3, 0, 0\n";
     private const string Switches = "[KeySwap]\nkey = 1\ntype = cycle\n$sleeve = 0, 1\n";
@@ -40,6 +40,7 @@ public sealed class PluginTests : IDisposable
                 Directory.CreateDirectory(target); Directory.CreateDirectory(reports);
                 File.WriteAllText(Path.Combine(target, "mod.ini"), "[Mod]\nformat=3\nid=" + Path.GetFileName(target) + "\n");
                 File.WriteAllText(Path.Combine(target, ".eff-studio-export.json"), "{\"efmi_path\": \"" + mod.Replace("\\", "\\\\") + "\"}");
+                if (mod.Contains("Cards")) File.WriteAllText(Path.Combine(target, "started.txt"), Environment.GetEnvironmentVariable("EFF_NATIVE_TOOLS_DIR") + "|" + System.Diagnostics.Process.GetCurrentProcess().PriorityClass);
                 if (mod.Contains("Odd")) File.WriteAllText(Path.Combine(target, "body.effres"), "of another make");
                 if (mod.Contains("Private")) {
                     var own = new System.Security.AccessControl.FileSecurity(); own.SetSecurityDescriptorSddlForm("D:P(A;;FA;;;OW)(A;;FA;;;SY)(A;;FA;;;BA)", System.Security.AccessControl.AccessControlSections.Access);
@@ -68,11 +69,13 @@ public sealed class PluginTests : IDisposable
         Assert.Equal("清理完成，已释放 0 B", Text(Assert.Single((await RunAsync("clean")).Lines)));
     }
 
-    private static string Compile(string folder)
+    private static string Compile(string folder) => Compile(Path.Combine(folder, "efmi2eff-cli.exe"), Converter);
+
+    private static string Compile(string program, string code)
     {
-        Directory.CreateDirectory(folder);
-        string source = Path.Combine(folder, "converter.cs"), program = Path.Combine(folder, "efmi2eff-cli.exe");
-        File.WriteAllText(source, Converter);
+        Directory.CreateDirectory(Path.GetDirectoryName(program)!);
+        string source = Path.ChangeExtension(program, ".cs");
+        File.WriteAllText(source, code);
         string compiler = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Microsoft.NET\Framework64\v4.0.30319\csc.exe");
         using Process process = Process.Start(new ProcessStartInfo(compiler, $"/nologo /out:\"{program}\" \"{source}\"") { CreateNoWindow = true, UseShellExecute = false })!;
         process.WaitForExit();

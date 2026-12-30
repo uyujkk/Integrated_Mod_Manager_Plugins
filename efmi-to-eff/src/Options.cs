@@ -13,6 +13,8 @@ internal static class Options
         ["shine=fabric"] = ["--material-highlight-policy", "fabric"],
         ["transitions=on"] = ["--dissolve-transitions"],
         ["physics=on"] = ["--physics", "inherit"],
+        // Nothing for the converter: see UsesSpareGraphics.
+        ["spare-graphics=off"] = [],
         ["cutout=pixel"] = ["--cutout-mode", "pixel"],
         ["cutout=geometry"] = ["--cutout-mode", "geometry"],
         ["shapes=bake"] = ["--bake-shapes"],
@@ -23,6 +25,9 @@ internal static class Options
 
     public static IEnumerable<string> Arguments(string[] args)
         => args.TakeWhile(argument => argument != "--").Zip(args.Skip(1)).Where(pair => pair.First == "--option").SelectMany(pair => Known.GetValueOrDefault(pair.Second) ?? []);
+
+    /// <summary>Whether the game's graphics card is left alone, as it is unless the user chose otherwise.</summary>
+    public static bool UsesSpareGraphics(string[] args) => !args.TakeWhile(argument => argument != "--").Zip(args.Skip(1)).Contains(("--option", "spare-graphics=off"));
 
     // The word in the converter's reason, and the choice that leaves out what it stumbled over.
     private static readonly (string Word, string Choice)[] Causes =

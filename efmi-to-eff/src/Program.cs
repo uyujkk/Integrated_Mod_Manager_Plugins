@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using ImmPlugins.EfmiToEff;
 
+if (SpareGraphics.CalledFor(Environment.ProcessPath) is { } texconv) return SpareGraphics.Call(texconv, args, Environment.GetEnvironmentVariable(SpareGraphics.AdapterSetting));
 Console.OutputEncoding = new UTF8Encoding(false);
 using var stop = new CancellationTokenSource();
 Console.CancelKeyPress += (_, args) => (args.Cancel, _) = (true, stop.CancelAsync());
@@ -219,7 +220,7 @@ namespace ImmPlugins.EfmiToEff
                         }
                     }
                     Tell();
-                    Task<(string? Failure, string Output, StudioReport? Report)> converting = studio.ConvertAsync(program, model, target, game, work, texts.IsChinese ? "zh-CN" : "en-US", more,
+                    Task<(string? Failure, string Output, StudioReport? Report)> converting = studio.ConvertAsync(program, model, target, game, work, texts.IsChinese ? "zh-CN" : "en-US", more, Options.UsesSpareGraphics(args),
                         (stage, percent) => { lock (turn) progress.Report(stage, percent); Tell(); }, line => { if (KeyLines.Pick(line, texts) is { } log) Tell(log); }, stop);
                     while (await Task.WhenAny(converting, Task.Delay(300, CancellationToken.None)) != converting) Tell();
                     (string? failure, string output, StudioReport? report) = await converting;
