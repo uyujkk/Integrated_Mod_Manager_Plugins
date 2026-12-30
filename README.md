@@ -23,6 +23,7 @@ The first conversion also reads the game's files, which took about 5 minutes on 
 | --- | --- |
 | Highlights | Clothes shine too much |
 | Fade when switching | Parts should fade in and out when they are switched |
+| Compress textures on integrated graphics or CPU | On by default: leaves the graphics card alone, so Mods can be converted while the game runs. Turn it off to use the graphics card; conversions then wait until the game is closed (manager 5.2.0) |
 | Cut-out parts | Cut-out or transparent edges look wrong |
 | Shape sliders | The sliders do nothing |
 | The game's own body | Two bodies show in one place |
@@ -30,7 +31,7 @@ The first conversion also reads the game's files, which took about 5 minutes on 
 | Outfit switches | The conversion fails because of the switches; only the default look stays |
 | Physics (experimental) | Not available for now: with some characters the game stops responding ([EFF issue 40](https://github.com/ssice-a/EFF/issues/40)) |
 
-The first two apply to every conversion. The others are for Mods that fail or look wrong. When a conversion fails and the error points at an option, the page suggests it.
+The first three apply to every conversion. Physics aside, the others are for Mods that fail or look wrong. When a conversion fails and the error points at an option, the page suggests it.
 
 ### What to expect
 
@@ -57,13 +58,15 @@ A folder with a `plugin.json` and a small program. The manager starts that progr
 
 A result is `{"result": "done" \| "partly" \| "failed", "text": "one plain sentence", "detail": "for a report"}`. `--language` is `zh-CN`, `en-US` or `ru-RU`. A plugin writes only into the folders it is given and the temporary folder. The manager ends the program to cancel.
 
-An action in `plugin.json` may have `options`: each has an `id`, a `name`, a `text` and `choices`, the first of which is used unless the user picks another. `"repair": true` marks one that is only for Mods that fail or look wrong, `"advanced": true` one about how the plugin works, and `"unavailable": true` one that is shown but cannot be chosen for now; its `text` says why. `run` gets every other choice as `--option id=value`. A failed result may add `"output"`, the last lines of the program it calls, and `"hints"`, the choices that may help, as in `"shapes=bake switches=off"`.
+With `mark`, the name of a file that every converted Mod holds, and `renew`, a version, the manager marks Mods made by an earlier version than that as worth converting again (manager 5.2.0).
+
+An action in `plugin.json` may have `options`: each has an `id`, a `name`, a `text` and `choices`, the first of which is used unless the user picks another. `"repair": true` marks one that is only for Mods that fail or look wrong, `"advanced": true` one about how the plugin works, and `"unavailable": true` one that is shown but cannot be chosen for now; its `text` says why. `"besideGame": true` on a choice says that the plugin leaves the graphics card alone with it, so the manager need not wait for the game to be closed. `run` gets every other choice as `--option id=value`. A failed result may add `"output"`, the last lines of the program it calls, and `"hints"`, the choices that may help, as in `"shapes=bake switches=off"`.
 
 ## Newer versions of Endfield Studio
 
 [tools.json](efmi-to-eff/tools.json) names the versions the plugin downloads, and which parts of their packages a conversion needs. Once a day a [workflow](.github/workflows/endfield-studio.yml) looks for a release of Endfield Studio that is at least a day old. When its arguments, its answers and the tools it wants are the same as before, the workflow points `tools.json` to it, and installed plugins fetch it before their next conversion. Otherwise it opens an issue. GitHub has no copy of the game, so no Mod is converted in this check.
 
-A version that turns out to be worse is put on the `skip` list. The plugin uses 1.8.0 now. 1.8.1 is skipped: it stops the whole conversion when one part of a Mod has faulty mesh data, where 1.8.0 leaves that part out ([Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)).
+A version that turns out to be worse is put on the `skip` list. The plugin uses 1.8.2 now. 1.8.1 is skipped: it stops the whole conversion when one part of a Mod has faulty mesh data, where other versions leave that part out ([Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)).
 
 ## Other authors' programs
 
@@ -96,6 +99,7 @@ A plugin may call another author's program. It downloads that from the author's 
 | --- | --- |
 | 高光处理 | 衣服反光太强 |
 | 换装过渡动画 | 想让部件切换时渐隐渐显 |
+| 使用核显/CPU 压缩贴图 | 默认开启：不占用独立显卡，游戏运行时也能转换。想用独立显卡时关闭，这时转换会等游戏退出（管理器 5.2.0） |
 | 镂空处理 | 镂空或透明边缘显示不对 |
 | 体型滑块 | 滑块没有作用 |
 | 原版身体 | 同一个位置出现两个身体 |
@@ -103,7 +107,7 @@ A plugin may call another author's program. It downloads that from the author's 
 | 换装开关 | 开关导致转换失败；去掉后只保留默认外观 |
 | 物理效果（实验） | 暂不可用：个别角色会导致游戏停止响应（[EFF issue 40](https://github.com/ssice-a/EFF/issues/40)） |
 
-前两个对所有转换生效，其余的只在转换失败或效果不对时使用。转换失败时，如果报错指向某个选项，页面会给出建议。
+前三个对所有转换生效。除物理效果外，其余的只在转换失败或效果不对时使用。转换失败时，如果报错指向某个选项，页面会给出建议。
 
 ### 使用前了解
 
@@ -126,4 +130,4 @@ A plugin may call another author's program. It downloads that from the author's 
 
 [tools.json](efmi-to-eff/tools.json) 写明插件使用哪个版本。自动任务每天检查一次发布满一天的新版：命令参数、返回格式和需要的工具都没变，就换到新版，已安装的插件会在下次转换前更新；有变化就开 issue，由人来看。GitHub 上没有游戏文件，所以这个检查不会真的转换 Mod。
 
-有问题的版本会放进跳过列表。现在使用 1.8.0，跳过了 1.8.1：Mod 里有一处网格数据有问题时，1.8.1 会停止整个转换，1.8.0 只跳过那一处（[Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)）。
+有问题的版本会放进跳过列表。现在使用 1.8.2，跳过了 1.8.1：Mod 里有一处网格数据有问题时，1.8.1 会停止整个转换，其他版本只跳过那一处（[Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)）。
