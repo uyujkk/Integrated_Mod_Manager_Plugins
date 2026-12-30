@@ -65,8 +65,11 @@ internal sealed record ToolList(ToolPackage Studio, ToolPackage Blender, ToolPac
         return Parse(reader.ReadToEnd());
     }
 
-    /// <summary>The newest list; it is asked for once a day.</summary>
-    public static async Task<ToolList> LoadAsync(HttpClient client, string folder, CancellationToken stop)
+    /// <summary>
+    /// The newest list. It is asked for once a day, and at once when the user looks for updates (<paramref name="now"/>) or
+    /// the one from before is older than the one this plugin was built with.
+    /// </summary>
+    public static async Task<ToolList> LoadAsync(HttpClient client, string folder, bool now, CancellationToken stop)
     {
         string kept = Path.Combine(folder, "tools.json");
         ToolList? Kept()
@@ -74,7 +77,8 @@ internal sealed record ToolList(ToolPackage Studio, ToolPackage Blender, ToolPac
             try { return File.Exists(kept) ? Parse(File.ReadAllText(kept)) : null; }
             catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { return null; }
         }
-        if (File.Exists(kept) && DateTime.UtcNow - File.GetLastWriteTimeUtc(kept) is var age && age >= TimeSpan.Zero && age < TimeSpan.FromHours(20) && Kept() is { } recent) return recent;
+        ToolList builtIn = BuiltIn();
+        if (!now && File.Exists(kept) && DateTime.UtcNow - File.GetLastWriteTimeUtc(kept) is var age && age >= TimeSpan.Zero && age < TimeSpan.FromHours(20) && Kept() is { } recent && recent.Studio.Version >= builtIn.Studio.Version) return recent;
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
         limit.CancelAfter(TimeSpan.FromSeconds(10));
         try
@@ -87,7 +91,7 @@ internal sealed record ToolList(ToolPackage Studio, ToolPackage Blender, ToolPac
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException || ex is OperationCanceledException && !stop.IsCancellationRequested)
         {
-            return Kept() ?? BuiltIn();
+            return Kept() is { } before && before.Studio.Version >= builtIn.Studio.Version ? before : builtIn;
         }
     }
 }

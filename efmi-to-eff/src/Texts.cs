@@ -24,6 +24,9 @@ internal sealed class Texts(string language)
 
     public string NotInstalled => Pick("Endfield Studio 安装失败", "Endfield Studio was not installed", "Endfield Studio не установлена");
 
+    public string NoPhysics(Version now, Version first) => Pick($"物理效果需要 Endfield Studio {first} 或更高版本，当前为 {now}。请关闭此选项后重试。",
+        $"Physics needs Endfield Studio {first} or later; this is {now}. Turn the option off and try again.", $"Для физики нужна Endfield Studio {first} или новее, сейчас {now}. Отключите этот параметр и повторите попытку.");
+
     public string Prepared => Pick("准备完成", "Ready", "Готово");
 
     public string Downloading => Pick("正在下载 Endfield Studio", "Downloading Endfield Studio", "Скачивается Endfield Studio");
@@ -55,8 +58,8 @@ internal sealed class Texts(string language)
     public string LogAudit(string bones, string errors, string warnings)
         => Pick($"已检查 {bones} 组骨骼：{errors} 个错误，{warnings} 个警告", $"Checked {bones} bone groups: {errors} errors, {warnings} warnings", $"Проверено групп костей: {bones}; ошибок {errors}, предупреждений {warnings}");
 
-    public string LogHealth(int meshes, int textures, int switches)
-        => Pick($"转换结果：{meshes} 个模型、{textures} 张贴图、{switches} 个开关", $"The new Mod: {meshes} meshes, {textures} textures, {switches} switches", $"Новый мод: моделей {meshes}, текстур {textures}, переключателей {switches}");
+    public string LogHealth(int meshes, int textures, int switches, bool physics)
+        => Pick($"转换结果：{meshes} 个模型、{textures} 张贴图、{switches} 个开关{(physics ? "，包含物理效果" : string.Empty)}", $"The new Mod: {meshes} meshes, {textures} textures, {switches} switches{(physics ? ", with physics" : string.Empty)}", $"Новый мод: моделей {meshes}, текстур {textures}, переключателей {switches}{(physics ? ", с физикой" : string.Empty)}");
 
     public string YourOwn => Pick("使用本机已安装的版本", "the one on this PC", "установленный на этом ПК");
 
@@ -75,6 +78,10 @@ internal sealed class Texts(string language)
     public string NoSwitches => Pick("转换完成，但未保留换装开关", "Converted, but its outfit switches were not kept", "Преобразован, но переключатели не сохранились");
 
     public string Unsure => Pick("转换完成，但无法确认是否完整，请在使用前检查", "Converted, but whether anything is missing is not known; check it before use", "Преобразован, но неизвестно, всё ли сохранилось; сначала проверьте");
+
+    /// <summary>Added to the result when <see cref="LocalPaths"/> could not take every path out.</summary>
+    public string NamesFolders(string result) => Pick($"{result}；文件中可能仍包含本机文件夹路径，分享前请注意", $"{result}; its files may still name folders of this PC, so take care before sharing it",
+        $"{result}; в файлах могли остаться пути к папкам этого ПК, учтите это, прежде чем делиться модом");
 
     public string NoModel => Pick("无法转换：此 Mod 不包含 EFMI 模型", "This Mod cannot be converted: it has no EFMI model", "Этот мод нельзя преобразовать: в нём нет модели EFMI");
 

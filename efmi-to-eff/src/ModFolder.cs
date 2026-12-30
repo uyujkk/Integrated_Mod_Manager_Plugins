@@ -1,3 +1,4 @@
+using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -21,6 +22,25 @@ internal static partial class ModFolder
         if (DrawsModel(folder)) return [folder];
         return [.. Directory.EnumerateDirectories(folder, "*", Deep)
             .Where(path => !Path.GetRelativePath(folder, path).Split(Path.DirectorySeparatorChar).Any(IsDisabled) && DrawsModel(path)).Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Gives the files of a new Mod the permissions of the folder they are in. The converter writes most of them so that only
+    /// their owner and administrators can open them, and the owner is the administrators when the manager runs as one: started
+    /// without that, neither the manager nor another program could read the Mod.
+    /// </summary>
+    public static void ShareAsItsFolder(string mod)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        foreach (string file in Directory.EnumerateFiles(mod, "*", Deep))
+        {
+            // No rules of its own, and those of the folder let in.
+            var permissions = new FileSecurity();
+            permissions.SetAccessRuleProtection(isProtected: false, preserveInheritance: false);
+            // The Mod is whole without this, for instance on a drive that knows no permissions.
+            try { new FileInfo(file).SetAccessControl(permissions); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException or InvalidOperationException) { }
+        }
     }
 
     /// <summary>Whether keys switch anything in an EFMI Mod.</summary>

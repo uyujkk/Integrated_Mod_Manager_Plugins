@@ -51,6 +51,15 @@ internal sealed partial class Studio(string data, string store)
     /// <summary>Where Blender puts itself, and where the converter looks; tests name another place.</summary>
     internal string UsersBlender { get; init; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Blender Foundation", "Blender 5.2", BlenderProgram);
 
+    /// <summary>This program, to stand in texconv's place; tests name another one.</summary>
+    internal string Self { get; init; } = Environment.ProcessPath!;
+
+    /// <summary>The first converter whose physics EFF takes.</summary>
+    public static readonly Version FirstWithPhysics = new(1, 8, 2);
+
+    /// <summary>Each version is in a folder of its name; null for a copy that is somewhere else.</summary>
+    public static Version? VersionOf(string program) => Version.TryParse(Path.GetFileName(Path.GetDirectoryName(program))?.TrimStart('v'), out Version? version) ? version : null;
+
     /// <summary>The converter, once it has been downloaded.</summary>
     public string? Converter => Newest("endfield-studio", Program);
 
@@ -162,7 +171,8 @@ internal sealed partial class Studio(string data, string store)
     /// Converts one Mod into <paramref name="target"/>. Returns the converter's reason and its last lines when it made none,
     /// and its report when it wrote one. It asks nothing, and gets the tools it misses from where its author gets them.
     /// </summary>
-    public async Task<(string? Failure, string Output, StudioReport? Report)> ConvertAsync(string program, string model, string target, string game, string work, string language, IEnumerable<string> more,
+    /// <param name="spare">Leaves the game's graphics card alone, and lets everything else on the computer go first.</param>
+    public async Task<(string? Failure, string Output, StudioReport? Report)> ConvertAsync(string program, string model, string target, string game, string work, string language, IEnumerable<string> more, bool spare,
         Action<string, int?> step, Action<string> heard, CancellationToken stop)
     {
         string reports = Path.Combine(work, "reports");
@@ -173,8 +183,13 @@ internal sealed partial class Studio(string data, string store)
         {
             ["EFMI2EFF_NATIVE_TOOLS_MANIFEST"] = manifest, ["EFMI2EFF_NATIVE_TOOLS_ARCHIVE"] = Path.Combine(Path.GetDirectoryName(manifest)!, EffPackage), ["EFMI2EFF_LOCAL_TOOLS_ONLY"] = "1"
         };
+        if (spare && EffTools is { } tools)
+        {
+            (string folder, string? adapter) = SpareGraphics.Prepare(Path.Combine(Path.GetDirectoryName(tools)!, EffPackage), Self);
+            (settings["EFF_NATIVE_TOOLS_DIR"], settings[SpareGraphics.AdapterSetting]) = (folder, adapter ?? string.Empty);
+        }
         var said = new Queue<string>();
-        int code = await StartAsync(program, arguments, settings, line =>
+        int code = await StartAsync(program, arguments, settings, spare, line =>
         {
             heard(line);
             if (ParseProgress(line) is { } progress) { step(progress.Stage, progress.Percent); return; }
@@ -191,6 +206,16 @@ internal sealed partial class Studio(string data, string store)
 
     public static long LeftoverBytes(string store) => Leftovers.Select(name => new DirectoryInfo(Path.Combine(store, name))).Where(folder => folder.Exists)
         .Sum(folder => folder.EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }).Sum(file => file.Length));
+
+    /// <summary>Above this it is removed by itself after a conversion; a character read again takes some seconds. Tests set less.</summary>
+    internal static long MostLeftovers { get; set; } = 5L * 1024 * 1024 * 1024;
+
+    /// <summary>The next conversion goes on without it, so a file that is in use or protected is no failure.</summary>
+    public static void TrimLeftovers(string store)
+    {
+        try { if (LeftoverBytes(store) > MostLeftovers) RemoveLeftovers(store); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
 
     public static void RemoveLeftovers(string store)
     {
@@ -227,7 +252,7 @@ internal sealed partial class Studio(string data, string store)
             : all.LastOrDefault(line => !line.StartsWith("Blender ", StringComparison.Ordinal)) ?? string.Empty;
     }
 
-    private static async Task<int> StartAsync(string program, IEnumerable<string> arguments, IReadOnlyDictionary<string, string> settings, Action<string> line, CancellationToken stop)
+    private static async Task<int> StartAsync(string program, IEnumerable<string> arguments, IReadOnlyDictionary<string, string> settings, bool yields, Action<string> line, CancellationToken stop)
     {
         var start = new ProcessStartInfo(program)
         {
@@ -238,6 +263,12 @@ internal sealed partial class Studio(string data, string store)
         foreach ((string name, string value) in settings) start.Environment[name] = value;
         using Process process = Process.Start(start) ?? throw new InvalidOperationException("The converter did not start.");
         process.StandardInput.Close();
+        if (yields)
+        {
+            // Blender and texconv, started by it later, take this over.
+            try { process.PriorityClass = ProcessPriorityClass.BelowNormal; }
+            catch (Exception ex) when (ex is InvalidOperationException or Win32Exception) { }
+        }
         var gate = new object();
         async Task ReadAsync(StreamReader reader)
         {

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using ImmPlugins.EfmiToEff;
 
+if (SpareGraphics.CalledFor(Environment.ProcessPath) is { } texconv) return SpareGraphics.Call(texconv, args, Environment.GetEnvironmentVariable(SpareGraphics.AdapterSetting));
 Console.OutputEncoding = new UTF8Encoding(false);
 using var stop = new CancellationTokenSource();
 Console.CancelKeyPress += (_, args) => (args.Cancel, _) = (true, stop.CancelAsync());
@@ -59,7 +60,10 @@ namespace ImmPlugins.EfmiToEff
                     case "state": await StateAsync(); return 0;
                     case "prepare": return await PrepareAsync() ? 0 : 1;
                     case "clean": return Clean() ? 0 : 1;
-                    case "run" when Value("--mod") is { } mod && Value("--game") is { } game && Value("--out") is { } folder: return await ConvertAsync(mod, game, folder) ? 0 : 1;
+                    case "run" when Value("--mod") is { } mod && Value("--game") is { } game && Value("--out") is { } folder:
+                        bool converted = await ConvertAsync(mod, game, folder);
+                        Studio.TrimLeftovers(store);
+                        return converted ? 0 : 1;
                     default: Say(("result", "failed"), ("text", "Unknown command: " + args[0])); return 2;
                 }
             }
@@ -68,14 +72,14 @@ namespace ImmPlugins.EfmiToEff
             async Task AskAsync()
             {
                 if (studio.IsReady) { Say(("ready", true)); return; }
-                ToolList list = await ToolList.LoadAsync(client, data, stop);
+                ToolList list = await ToolList.LoadAsync(client, data, now: false, stop);
                 Say(("ready", false), ("question", texts.FirstTime(list.Studio.Version, studio.MissingBytes(list))));
             }
 
             // What it works with, for the manager's list; nothing is downloaded or changed.
             async Task StateAsync()
             {
-                (string Name, Version? Version, Version Newest, bool YourOwn)[] modules = [.. studio.Modules(await ToolList.LoadAsync(client, data, stop))];
+                (string Name, Version? Version, Version Newest, bool YourOwn)[] modules = [.. studio.Modules(await ToolList.LoadAsync(client, data, args.Contains("--fresh"), stop))];
                 Say(("result", "done"), ("modules", (Action<Utf8JsonWriter>)(writer =>
                 {
                     writer.WriteStartArray();
@@ -110,7 +114,7 @@ namespace ImmPlugins.EfmiToEff
                 try
                 {
                     Directory.CreateDirectory(data);
-                    await studio.InstallAsync(client, await ToolList.LoadAsync(client, data, stop), percent => Say(("progress", percent), ("text", texts.Downloading)), stop);
+                    await studio.InstallAsync(client, await ToolList.LoadAsync(client, data, now: true, stop), percent => Say(("progress", percent), ("text", texts.Downloading)), stop);
                     Say(("result", "done"), ("text", texts.Prepared));
                     return true;
                 }
@@ -130,7 +134,7 @@ namespace ImmPlugins.EfmiToEff
             {
                 try
                 {
-                    ToolList list = await ToolList.LoadAsync(client, data, stop);
+                    ToolList list = await ToolList.LoadAsync(client, data, now: false, stop);
                     if (!studio.IsCurrent(list)) await studio.InstallAsync(client, list, percent => Say(("progress", percent), ("text", texts.Updating)), stop);
                 }
                 catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException or InvalidOperationException || ex is OperationCanceledException && !stop.IsCancellationRequested) { }
@@ -151,6 +155,8 @@ namespace ImmPlugins.EfmiToEff
                 if (Value("--studio") is null && studio.IsReady) await UpdateAsync();
                 string? program = Value("--studio") ?? studio.Converter;
                 if (program is null) return Fail(texts.NotInstalled);
+                // Before that version two groups moved the same bone in some Mods, and EFF refuses the whole model then.
+                if (more.Contains("--physics") && Studio.VersionOf(program) is { } version && version < Studio.FirstWithPhysics) return Fail(texts.NoPhysics(version, Studio.FirstWithPhysics));
                 if (separate.Count == 0)
                 {
                     (string result, string text, string? made, string? detail, string? output) = await ConvertOneAsync(program, mod, models[0], game, folder, more, 0, 1);
@@ -217,7 +223,7 @@ namespace ImmPlugins.EfmiToEff
                         }
                     }
                     Tell();
-                    Task<(string? Failure, string Output, StudioReport? Report)> converting = studio.ConvertAsync(program, model, target, game, work, texts.IsChinese ? "zh-CN" : "en-US", more,
+                    Task<(string? Failure, string Output, StudioReport? Report)> converting = studio.ConvertAsync(program, model, target, game, work, texts.IsChinese ? "zh-CN" : "en-US", more, Options.UsesSpareGraphics(args),
                         (stage, percent) => { lock (turn) progress.Report(stage, percent); Tell(); }, line => { if (KeyLines.Pick(line, texts) is { } log) Tell(log); }, stop);
                     while (await Task.WhenAny(converting, Task.Delay(300, CancellationToken.None)) != converting) Tell();
                     (string? failure, string output, StudioReport? report) = await converting;
@@ -231,6 +237,8 @@ namespace ImmPlugins.EfmiToEff
                     string? less = report is null ? texts.Unsure
                         : report.LostSwitches + report.LostParts > 0 ? texts.Partly(report.LostSwitches, report.LostParts)
                         : report.Switches == 0 && ModFolder.HasSwitches(model) ? texts.NoSwitches : null;
+                    if (!LocalPaths.Remove(target)) less = texts.NamesFolders(less ?? texts.Done);
+                    ModFolder.ShareAsItsFolder(target);
                     return (less is null ? "done" : "partly", less ?? texts.Done, target, null, null);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException) { return ("failed", texts.Failed, null, ex.Message, null); }

@@ -2,14 +2,17 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text.Json;
 using ImmPlugins.EfmiToEff;
 
 namespace EfmiToEff.Tests;
 
 /// <summary>The plugin as the Mod manager calls it, with a stand-in for Endfield Studio's converter and its release.</summary>
-public sealed class PluginTests : IDisposable
+public sealed partial class PluginTests : IDisposable
 {
     private const string Model = "[TextureOverrideBody]\nhash = 12345678\ndrawindexed = 3, 0, 0\n";
     private const string Switches = "[KeySwap]\nkey = 1\ntype = cycle\n$sleeve = 0, 1\n";
@@ -36,6 +39,13 @@ public sealed class PluginTests : IDisposable
                 if (mod.Contains("Broken")) { Console.Error.WriteLine("RuntimeError: stand-in failure"); Console.Error.WriteLine("Blender quit"); return 1; }
                 Directory.CreateDirectory(target); Directory.CreateDirectory(reports);
                 File.WriteAllText(Path.Combine(target, "mod.ini"), "[Mod]\nformat=3\nid=" + Path.GetFileName(target) + "\n");
+                File.WriteAllText(Path.Combine(target, ".eff-studio-export.json"), "{\"efmi_path\": \"" + mod.Replace("\\", "\\\\") + "\"}");
+                if (mod.Contains("Cards")) File.WriteAllText(Path.Combine(target, "started.txt"), Environment.GetEnvironmentVariable("EFF_NATIVE_TOOLS_DIR") + "|" + System.Diagnostics.Process.GetCurrentProcess().PriorityClass);
+                if (mod.Contains("Odd")) File.WriteAllText(Path.Combine(target, "body.effres"), "of another make");
+                if (mod.Contains("Private")) {
+                    var own = new System.Security.AccessControl.FileSecurity(); own.SetSecurityDescriptorSddlForm("D:P(A;;FA;;;OW)(A;;FA;;;SY)(A;;FA;;;BA)", System.Security.AccessControl.AccessControlSections.Access);
+                    File.SetAccessControl(Path.Combine(target, "mod.ini"), own);
+                }
                 if (!mod.Contains("Silent")) File.WriteAllText(Path.Combine(reports, "x-conversion-report.json"),
                     mod.Contains("Lossy") ? "{\"switches\": [1], \"switches_unmapped\": [\"$sleeve\", \"$is_ui_menu\", \"$help\"], \"skipped_unmapped_components\": [1, 2]}" : mod.Contains("Plain") ? "{\"switches\": []}" : "{\"switches\": [1, 2]}");
                 return 0;
@@ -59,11 +69,13 @@ public sealed class PluginTests : IDisposable
         Assert.Equal("清理完成，已释放 0 B", Text(Assert.Single((await RunAsync("clean")).Lines)));
     }
 
-    private static string Compile(string folder)
+    private static string Compile(string folder) => Compile(Path.Combine(folder, "efmi2eff-cli.exe"), Converter);
+
+    private static string Compile(string program, string code)
     {
-        Directory.CreateDirectory(folder);
-        string source = Path.Combine(folder, "converter.cs"), program = Path.Combine(folder, "efmi2eff-cli.exe");
-        File.WriteAllText(source, Converter);
+        Directory.CreateDirectory(Path.GetDirectoryName(program)!);
+        string source = Path.ChangeExtension(program, ".cs");
+        File.WriteAllText(source, code);
         string compiler = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Microsoft.NET\Framework64\v4.0.30319\csc.exe");
         using Process process = Process.Start(new ProcessStartInfo(compiler, $"/nologo /out:\"{program}\" \"{source}\"") { CreateNoWindow = true, UseShellExecute = false })!;
         process.WaitForExit();
@@ -280,6 +292,42 @@ public sealed class PluginTests : IDisposable
 
         Assert.Equal(["shapes=bake", "switches=off"], Options.Hints("Shape key of a toggle has no base"));
         Assert.Empty(Options.Hints("Not enough space on the disk"));
+        Assert.Empty(Options.Arguments(["run", "--option", "physics=on"]));
+        Assert.True(about.RootElement.GetProperty("actions")[0].GetProperty("options").EnumerateArray().Single(option => option.GetProperty("id").GetString() == "physics").GetProperty("unavailable").GetBoolean());
+        Assert.Equal(["physics=off"], Options.Hints("command failed (1): 04_physics.log"));
+    }
+
+    // The converter keeps most files to their owner and administrators, and a manager without those rights could not read them.
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public async Task TheFilesOfANewModCanBeReadByWhoeverReadsItsFolder()
+    {
+        JsonElement answer = (await ConvertAsync(Mod("Coat Private", Model), Compile(Path.Combine(_root, "studio")))).Lines[^1];
+        Assert.Equal("done", Text(answer, "result"));
+        string ini = Path.Combine(Text(answer, "folder"), "mod.ini"), other = Path.Combine(_root, "other.txt");
+        File.WriteAllText(other, string.Empty);
+        static string[] Rules(string file) => [.. new FileInfo(file).GetAccessControl().GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>()
+            .Select(rule => $"{rule.IdentityReference} {rule.FileSystemRights} {rule.IsInherited}").Order()];
+        Assert.False(new FileInfo(ini).GetAccessControl().AreAccessRulesProtected);
+        Assert.Equal(Rules(other), Rules(ini));
+        Assert.StartsWith("[Mod]", File.ReadAllText(ini));
+    }
+
+    // EFF refused what the converters before 1.8.2 made of the game's physics.
+    [Theory]
+    [InlineData("v1.8.0", "failed", "物理效果需要 Endfield Studio 1.8.2 或更高版本，当前为 1.8.0。请关闭此选项后重试。")]
+    [InlineData("v1.8.2", "done", "转换完成")]
+    [InlineData("v1.10.0", "done", "转换完成")]
+    [InlineData("studio", "done", "转换完成")]
+    public async Task PhysicsNeedsAConverterThatEffAccepts(string studio, string result, string text)
+    {
+        string mod = Mod("Coat", Model), program = Compile(Path.Combine(_root, studio));
+        Task<(int Code, JsonElement[] Lines)> Run(string choice, params string[] more) => RunAsync(["run", "--option", "physics=" + choice, "--mod", mod, "--game", _root, "--out", Path.Combine(_root, "out"), "--studio", program, .. more]);
+        // The option does nothing at present; only a trial asks for it.
+        Assert.Equal("转换完成", Text((await Run("on")).Lines[^1]));
+        JsonElement answer = (await Run("off", "--", "--physics", "inherit")).Lines[^1];
+        Assert.Equal((result, text), (Text(answer, "result"), Text(answer)));
+        Assert.Equal("转换完成", Text((await Run("off")).Lines[^1]));
     }
 
     [Theory]
@@ -288,6 +336,8 @@ public sealed class PluginTests : IDisposable
     [InlineData("Coat Plain", Switches, "partly", "转换完成，但未保留换装开关")]
     [InlineData("Coat Plain", "", "done", "转换完成")]
     [InlineData("Coat Silent", "", "partly", "转换完成，但无法确认是否完整，请在使用前检查")]
+    [InlineData("Coat Odd", Switches, "partly", "转换完成；文件中可能仍包含本机文件夹路径，分享前请注意")]
+    [InlineData("Coat Odd Plain", Switches, "partly", "转换完成，但未保留换装开关；文件中可能仍包含本机文件夹路径，分享前请注意")]
     [InlineData("Coat Broken", "", "failed", "此 Mod 转换失败")]
     public async Task EachResultIsOnePlainSentence(string name, string switches, string result, string text)
     {
@@ -305,7 +355,11 @@ public sealed class PluginTests : IDisposable
             Assert.Equal("stand-in failure", Text(lines[^1], "detail"));
             Assert.Contains("stand-in failure", Text(lines[^1], "output"), StringComparison.Ordinal);
         }
-        else Assert.True(File.Exists(Path.Combine(Text(lines[^1], "folder"), "mod.ini")));
+        else
+        {
+            Assert.True(File.Exists(Path.Combine(Text(lines[^1], "folder"), "mod.ini")));
+            Assert.Equal($"{{\"efmi_path\": \"{name}\"}}", File.ReadAllText(Path.Combine(Text(lines[^1], "folder"), ".eff-studio-export.json")));
+        }
         Assert.Equal(Model + switches, File.ReadAllText(Path.Combine(mod, "mod.ini")));
     }
 
@@ -422,6 +476,27 @@ public sealed class PluginTests : IDisposable
     }
 
     [Fact]
+    public void WhatItReadOfTheGameIsRemovedOnlyAboveTheLimit()
+    {
+        string store = Path.Combine(_root, "store"), read = Path.Combine(store, "inputs", "source.bin"), tool = Path.Combine(store, "dependencies", "blender", "tool");
+        foreach (string file in new[] { read, tool }) Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(read, new string('x', 3000));
+        File.WriteAllText(tool, new string('x', 9000));
+        long usual = Studio.MostLeftovers;
+        try
+        {
+            Studio.MostLeftovers = 3000;
+            Studio.TrimLeftovers(store);
+            Assert.True(File.Exists(read));
+            Studio.MostLeftovers = 2999;
+            Studio.TrimLeftovers(store);
+            Assert.False(File.Exists(read));
+            Assert.True(File.Exists(tool));
+        }
+        finally { Studio.MostLeftovers = usual; }
+    }
+
+    [Fact]
     public void TheProgressNeverGoesBackAndNeverStandsStillInALongStep()
     {
         double now = 0;
@@ -479,6 +554,8 @@ public sealed class PluginTests : IDisposable
     [InlineData("SWITCHES_UNMAPPED []", null)]
     [InlineData("[audit] bones_checked=424 bone_mismatches=0 import=['FINISHED'] geom_objs=37 exp_dds=8 errors=0 warnings=0", "已检查 424 组骨骼：0 个错误，0 个警告")]
     [InlineData("HEALTH {\"meshes\":36,\"textures\":8,\"switches\":30}", "转换结果：36 个模型、8 张贴图、30 个开关")]
+    [InlineData("HEALTH {\"meshes\":36,\"textures\":8,\"switches\":30,\"physics\":true}", "转换结果：36 个模型、8 张贴图、30 个开关，包含物理效果")]
+    [InlineData("HEALTH {\"meshes\":36,\"textures\":8,\"switches\":30,\"physics\":false}", "转换结果：36 个模型、8 张贴图、30 个开关")]
     [InlineData("HEALTH nothing", null)]
     [InlineData("[PROGRESS] {\"stage\": \"pipeline\", \"name\": \"\\u6784\\u5efa\", \"percent\": 12}", "构建")]
     [InlineData("[PROGRESS] {\"stage\": \"index\", \"percent\": 12}", null)]
@@ -490,9 +567,9 @@ public sealed class PluginTests : IDisposable
     [Fact]
     public async Task TheStateNamesEachToolAndItsNewerVersion()
     {
-        async Task<string[]> StateAsync(Dictionary<string, byte[]>? pages)
+        async Task<string[]> StateAsync(Dictionary<string, byte[]>? pages, params string[] more)
         {
-            JsonElement answer = Assert.Single((await RunAsync(pages, CancellationToken.None, "state")).Lines);
+            JsonElement answer = Assert.Single((await RunAsync(pages, CancellationToken.None, ["state", .. more])).Lines);
             Assert.Equal("done", Text(answer, "result"));
             return [.. answer.GetProperty("modules").EnumerateArray().Select(module => Text(module, "name") + "|" + Text(module, "version") + "|" + (module.TryGetProperty("newest", out JsonElement newest) ? newest.GetString() : "-"))];
         }
@@ -501,9 +578,17 @@ public sealed class PluginTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(_root, "data", "endfield-studio")));
         Assert.Equal(0, (await RunAsync(Pages(studio), CancellationToken.None, "prepare")).Code);
         Assert.Equal(["Endfield Studio|1.8.0|-", "EFF Native Tools|2.0.41|-", "Blender|5.2.5|-"], await StateAsync(Pages(studio)));
-        // It looks once a day.
-        File.SetLastWriteTimeUtc(Path.Combine(_root, "data", "tools.json"), DateTime.UtcNow.AddDays(-1));
+        // A list older than the one it was built with is not gone by, however new the file is.
         Assert.Equal("Endfield Studio|1.8.0|1.9.0", (await StateAsync(Pages(studio, "1.9.0")))[0]);
+        // Else it looks once a day, and at once when it is told to.
+        Assert.Equal("Endfield Studio|1.8.0|1.9.0", (await StateAsync(Pages(studio, "1.9.1")))[0]);
+        Assert.Equal("Endfield Studio|1.8.0|1.9.1", (await StateAsync(Pages(studio, "1.9.1"), "--fresh"))[0]);
+        File.SetLastWriteTimeUtc(Path.Combine(_root, "data", "tools.json"), DateTime.UtcNow.AddDays(-1));
+        Assert.Equal("Endfield Studio|1.8.0|1.9.2", (await StateAsync(Pages(studio, "1.9.2")))[0]);
+        // Without a network the list from before counts, unless it is older than the one it was built with.
+        Assert.Equal("Endfield Studio|1.8.0|1.9.2", (await StateAsync(null, "--fresh"))[0]);
+        File.WriteAllBytes(Path.Combine(_root, "data", "tools.json"), Pages(studio)[ToolList.Url]);
+        Assert.Equal("Endfield Studio|1.8.0|" + ToolList.BuiltIn().Studio.Version, (await StateAsync(null))[0]);
         // Without a network nothing older than what is there is called newer.
         Assert.DoesNotContain(await StateAsync(null), module => module.StartsWith("Endfield Studio|1.8.0|1.7", StringComparison.Ordinal));
     }

@@ -1,7 +1,7 @@
 {
   "protocol": 1,
   "id": "efmi-to-eff",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "program": "efmi-to-eff.exe",
   "name": {
     "zh-CN": "EFMI Mod 转 EFF",
@@ -27,6 +27,8 @@
       "on": "mod",
       "from": "efmi",
       "to": "eff",
+      "mark": ".eff-studio-export.json",
+      "renew": "0.4.0",
       "label": {
         "zh-CN": "转换为 EFF",
         "en-US": "Convert to EFF",
@@ -48,6 +50,24 @@
           "id": "transitions",
           "name": { "zh-CN": "换装过渡动画", "en-US": "Fade when switching", "ru-RU": "Плавная смена одежды" },
           "text": { "zh-CN": "切换部件时渐隐渐显，会略微增加 EFF 的计算量。", "en-US": "Parts fade in and out when they are switched, which gives EFF a little more to do.", "ru-RU": "Части плавно появляются и исчезают при переключении; EFF считает немного больше." },
+          "choices": [
+            { "value": "off", "name": { "zh-CN": "关闭", "en-US": "Off", "ru-RU": "Выкл." } },
+            { "value": "on", "name": { "zh-CN": "开启", "en-US": "On", "ru-RU": "Вкл." } }
+          ]
+        },
+        {
+          "id": "spare-graphics", "advanced": true,
+          "name": { "zh-CN": "使用核显/CPU 压缩贴图", "en-US": "Compress textures on integrated graphics or CPU", "ru-RU": "Сжимать текстуры на встроенной графике или процессоре" },
+          "text": { "zh-CN": "不占用独立显卡，游戏运行时也可转换。优先使用核显，没有核显时使用 CPU。关闭后使用独立显卡，游戏运行时转换会等待。", "en-US": "Leaves the graphics card alone, so Mods can be converted while the game runs. Uses the integrated graphics, or the CPU where there is none. When off, the graphics card is used and conversions wait for the game to be closed.", "ru-RU": "Не занимает видеокарту, поэтому моды можно преобразовывать во время игры. Используется встроенная графика, а без неё процессор. Если выключено, работает видеокарта, и преобразование ждёт закрытия игры." },
+          "choices": [
+            { "value": "on", "besideGame": true, "name": { "zh-CN": "开启", "en-US": "On", "ru-RU": "Вкл." } },
+            { "value": "off", "name": { "zh-CN": "关闭", "en-US": "Off", "ru-RU": "Выкл." } }
+          ]
+        },
+        {
+          "id": "physics", "advanced": true, "unavailable": true,
+          "name": { "zh-CN": "物理效果（实验）", "en-US": "Physics (experimental)", "ru-RU": "Физика (эксперимент)" },
+          "text": { "zh-CN": "沿用游戏原有的头发和布料物理。可能导致游戏停止响应，暂不可用。", "en-US": "Uses the game's own physics for hair and cloth. It can make the game stop responding, so it is not available for now.", "ru-RU": "Использует физику волос и ткани из игры. Из-за неё игра может перестать отвечать, поэтому пока недоступно." },
           "choices": [
             { "value": "off", "name": { "zh-CN": "关闭", "en-US": "Off", "ru-RU": "Выкл." } },
             { "value": "on", "name": { "zh-CN": "开启", "en-US": "On", "ru-RU": "Вкл." } }

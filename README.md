@@ -6,7 +6,7 @@ Optional plugins for [Integrated Mod Manager](https://github.com/uyujkk/Integrat
 
 | Plugin | Version | What it does | Works with |
 | --- | --- | --- | --- |
-| [EFMI Mods to EFF](efmi-to-eff) | 0.3.2 | Converts Endfield's EFMI Mods for EFF | [Endfield Studio](https://github.com/Arborsm/Endfield-Studio) by Arborsm, AGPL-3.0 |
+| [EFMI Mods to EFF](efmi-to-eff) | 0.4.0 | Converts Endfield's EFMI Mods for EFF | [Endfield Studio](https://github.com/Arborsm/Endfield-Studio) by Arborsm, AGPL-3.0 |
 
 ## Converting Endfield Mods
 
@@ -23,13 +23,15 @@ The first conversion also reads the game's files, which took about 5 minutes on 
 | --- | --- |
 | Highlights | Clothes shine too much |
 | Fade when switching | Parts should fade in and out when they are switched |
+| Compress textures on integrated graphics or CPU | On by default: leaves the graphics card alone, so Mods can be converted while the game runs. Turn it off to use the graphics card; conversions then wait until the game is closed (manager 5.2.0) |
 | Cut-out parts | Cut-out or transparent edges look wrong |
 | Shape sliders | The sliders do nothing |
 | The game's own body | Two bodies show in one place |
 | Colour switches | Colours are found that are none, or the conversion fails over them |
 | Outfit switches | The conversion fails because of the switches; only the default look stays |
+| Physics (experimental) | Not available for now: with some characters the game stops responding ([EFF issue 40](https://github.com/ssice-a/EFF/issues/40)) |
 
-The first two apply to every conversion. The others are for Mods that fail or look wrong. When a conversion fails and the error points at an option, the page suggests it.
+The first three apply to every conversion. Physics aside, the others are for Mods that fail or look wrong. When a conversion fails and the error points at an option, the page suggests it.
 
 ### What to expect
 
@@ -37,7 +39,7 @@ The first two apply to every conversion. The others are for Mods that fail or lo
 - A folder that holds several separate Mods gives one result for each. This needs manager 5.1.1; with 5.1.0, put each Mod into a folder of its own first.
 - Mods put together from modules are not supported yet. An add-on without its main part cannot be converted; the message names what is missing.
 - Each switch of a converted Mod gets a key, and many of these are also the game's own keys in the open world. Click the switch on the manager's overlay with Alt held, or open a menu first.
-- Physics for hair and cloth is not offered yet, because EFF refuses such Mods for now.
+- Converted Mods have no physics of their own for hair and cloth. The option for it is not available until the game no longer stops responding with some characters.
 - EFF's author warns that using EFF may get an account banned. Try it with a second account first.
 
 Something does not work? Open an [issue](https://github.com/uyujkk/Integrated_Mod_Manager_Plugins/issues) with the Mod's name and the text from **Copy the diagnosis**.
@@ -56,13 +58,15 @@ A folder with a `plugin.json` and a small program. The manager starts that progr
 
 A result is `{"result": "done" \| "partly" \| "failed", "text": "one plain sentence", "detail": "for a report"}`. `--language` is `zh-CN`, `en-US` or `ru-RU`. A plugin writes only into the folders it is given and the temporary folder. The manager ends the program to cancel.
 
-An action in `plugin.json` may have `options`: each has an `id`, a `name`, a `text` and `choices`, the first of which is used unless the user picks another. `"repair": true` marks one that is only for Mods that fail or look wrong. `run` gets every other choice as `--option id=value`. A failed result may add `"output"`, the last lines of the program it calls, and `"hints"`, the choices that may help, as in `"shapes=bake switches=off"`.
+With `mark`, the name of a file that every converted Mod holds, and `renew`, a version, the manager marks Mods made by an earlier version than that as worth converting again (manager 5.2.0).
+
+An action in `plugin.json` may have `options`: each has an `id`, a `name`, a `text` and `choices`, the first of which is used unless the user picks another. `"repair": true` marks one that is only for Mods that fail or look wrong, `"advanced": true` one about how the plugin works, and `"unavailable": true` one that is shown but cannot be chosen for now; its `text` says why. `"besideGame": true` on a choice says that the plugin leaves the graphics card alone with it, so the manager need not wait for the game to be closed. `run` gets every other choice as `--option id=value`. A failed result may add `"output"`, the last lines of the program it calls, and `"hints"`, the choices that may help, as in `"shapes=bake switches=off"`.
 
 ## Newer versions of Endfield Studio
 
 [tools.json](efmi-to-eff/tools.json) names the versions the plugin downloads, and which parts of their packages a conversion needs. Once a day a [workflow](.github/workflows/endfield-studio.yml) looks for a release of Endfield Studio that is at least a day old. When its arguments, its answers and the tools it wants are the same as before, the workflow points `tools.json` to it, and installed plugins fetch it before their next conversion. Otherwise it opens an issue. GitHub has no copy of the game, so no Mod is converted in this check.
 
-A version that turns out to be worse is put on the `skip` list. The plugin uses 1.8.0 now. 1.8.1 is skipped: it stops the whole conversion when one part of a Mod has faulty mesh data, where 1.8.0 leaves that part out ([Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)).
+A version that turns out to be worse is put on the `skip` list. The plugin uses 1.8.2 now. 1.8.1 is skipped: it stops the whole conversion when one part of a Mod has faulty mesh data, where other versions leave that part out ([Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)).
 
 ## Other authors' programs
 
@@ -78,7 +82,7 @@ A plugin may call another author's program. It downloads that from the author's 
 
 | 插件 | 版本 | 作用 | 配合使用 |
 | --- | --- | --- | --- |
-| [EFMI Mod 转 EFF](efmi-to-eff) | 0.3.2 | 把终末地的 EFMI Mod 转成 EFF 的 | Arborsm 的 [Endfield Studio](https://github.com/Arborsm/Endfield-Studio)，AGPL-3.0 |
+| [EFMI Mod 转 EFF](efmi-to-eff) | 0.4.0 | 把终末地的 EFMI Mod 转成 EFF 的 | Arborsm 的 [Endfield Studio](https://github.com/Arborsm/Endfield-Studio)，AGPL-3.0 |
 
 ## 转换终末地 Mod
 
@@ -95,13 +99,15 @@ A plugin may call another author's program. It downloads that from the author's 
 | --- | --- |
 | 高光处理 | 衣服反光太强 |
 | 换装过渡动画 | 想让部件切换时渐隐渐显 |
+| 使用核显/CPU 压缩贴图 | 默认开启：不占用独立显卡，游戏运行时也能转换。想用独立显卡时关闭，这时转换会等游戏退出（管理器 5.2.0） |
 | 镂空处理 | 镂空或透明边缘显示不对 |
 | 体型滑块 | 滑块没有作用 |
 | 原版身体 | 同一个位置出现两个身体 |
 | 颜色开关识别 | 多出了没用的颜色开关，或者因此转换失败 |
 | 换装开关 | 开关导致转换失败；去掉后只保留默认外观 |
+| 物理效果（实验） | 暂不可用：个别角色会导致游戏停止响应（[EFF issue 40](https://github.com/ssice-a/EFF/issues/40)） |
 
-前两个对所有转换生效，其余的只在转换失败或效果不对时使用。转换失败时，如果报错指向某个选项，页面会给出建议。
+前三个对所有转换生效。除物理效果外，其余的只在转换失败或效果不对时使用。转换失败时，如果报错指向某个选项，页面会给出建议。
 
 ### 使用前了解
 
@@ -109,7 +115,7 @@ A plugin may call another author's program. It downloads that from the author's 
 - 一个文件夹里有多个独立的 Mod 时，会分别转换。这需要管理器 5.1.1；用 5.1.0 的话，请先把它们放到各自的文件夹里。
 - 由多个模块拼成的 Mod 暂不支持。只有扩展包、缺少主体的 Mod 转不了，提示里会写明缺少哪一部分。
 - 转换后每个开关会分到一个按键，在大世界里很多和游戏自己的按键重复。可以按住 Alt 点管理器浮窗里的开关，或者先打开菜单再按。
-- 头发和衣服的物理效果暂时不提供，因为这样转出来的 Mod 目前会被 EFF 拒绝。
+- 转换后的 Mod 不带头发和衣服的物理效果。这个选项会让个别角色在加载时卡死游戏，解决之前不开放。
 - EFF 的作者提醒，使用 EFF 可能导致封号，建议先用小号试。
 
 遇到问题，可以提交 [issue](https://github.com/uyujkk/Integrated_Mod_Manager_Plugins/issues)，写上 Mod 名称，并附上“复制诊断信息”得到的内容。
@@ -124,4 +130,4 @@ A plugin may call another author's program. It downloads that from the author's 
 
 [tools.json](efmi-to-eff/tools.json) 写明插件使用哪个版本。自动任务每天检查一次发布满一天的新版：命令参数、返回格式和需要的工具都没变，就换到新版，已安装的插件会在下次转换前更新；有变化就开 issue，由人来看。GitHub 上没有游戏文件，所以这个检查不会真的转换 Mod。
 
-有问题的版本会放进跳过列表。现在使用 1.8.0，跳过了 1.8.1：Mod 里有一处网格数据有问题时，1.8.1 会停止整个转换，1.8.0 只跳过那一处（[Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)）。
+有问题的版本会放进跳过列表。现在使用 1.8.2，跳过了 1.8.1：Mod 里有一处网格数据有问题时，1.8.1 会停止整个转换，其他版本只跳过那一处（[Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)）。
