@@ -4,9 +4,9 @@
   "1.8.1"
  ],
  "studio": {
-  "version": "1.8.0",
-  "url": "https://github.com/Arborsm/Endfield-Studio/releases/download/v1.8.0/Endfield-Studio-v1.8.0-win64-tauri.zip",
-  "size": 153952038,
+  "version": "1.8.2",
+  "url": "https://github.com/Arborsm/Endfield-Studio/releases/download/v1.8.2/Endfield-Studio-v1.8.2-win64-tauri.zip",
+  "size": 163035410,
   "without": [
    "Endfield-Studio.exe",
    "studio_backend-",
@@ -16,26 +16,26 @@
   "parts": [
    {
     "at": 0,
-    "bytes": 1884918,
-    "sha256": "b63451a03341ca76346878989042c1fb00ec3bf997141f2ce4998955e6a48329"
+    "bytes": 1886958,
+    "sha256": "275e947304bfc39d54e0050bb519db66c75ca96cb081ccf69b03bd0ab3a40efa"
    },
    {
-    "at": 14997790,
-    "bytes": 63418384,
-    "sha256": "46d484c3d0df93c8cfd49c8eb2c0b9eb3a00f18c1b77b3c9a8a780c18ea2ee34"
+    "at": 15061070,
+    "bytes": 65018854,
+    "sha256": "703212b57fdc85be75fa10c8e9638111d08080172fcbb141f9e4db1269a4d925"
    },
    {
-    "at": 85414322,
-    "bytes": 2156852,
-    "sha256": "dad3ce042cea4eefceb111d3a1a28627124d59b3d7b3f56ab07aa0dce8d2183d"
+    "at": 87375171,
+    "bytes": 6684065,
+    "sha256": "b794aa5c8b789e6892d534e2a0363709693412057e20586cc79033c0cfbd3bf4"
    },
    {
-    "at": 152744667,
-    "bytes": 1207371,
-    "sha256": "e1969cea40d876481cdac6dfc6cc0fdbf577a7f95f43f4397d90edc0ba47b322"
+    "at": 161825635,
+    "bytes": 1209775,
+    "sha256": "eb601e8c216f8704e76bc4d776e5c8642d7e5e16d5dfc7a5d53c14c611940734"
    }
   ],
-  "unpacked": 77534949
+  "unpacked": 89107937
  },
  "blender": {
   "version": "5.2.5",
