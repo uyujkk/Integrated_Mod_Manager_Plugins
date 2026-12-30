@@ -233,6 +233,7 @@ namespace ImmPlugins.EfmiToEff
                     string? less = report is null ? texts.Unsure
                         : report.LostSwitches + report.LostParts > 0 ? texts.Partly(report.LostSwitches, report.LostParts)
                         : report.Switches == 0 && ModFolder.HasSwitches(model) ? texts.NoSwitches : null;
+                    if (!LocalPaths.Remove(target)) less = texts.NamesFolders(less ?? texts.Done);
                     return (less is null ? "done" : "partly", less ?? texts.Done, target, null, null);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException) { return ("failed", texts.Failed, null, ex.Message, null); }

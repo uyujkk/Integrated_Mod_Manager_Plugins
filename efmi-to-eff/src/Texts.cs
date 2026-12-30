@@ -79,6 +79,10 @@ internal sealed class Texts(string language)
 
     public string Unsure => Pick("转换完成，但无法确认是否完整，请在使用前检查", "Converted, but whether anything is missing is not known; check it before use", "Преобразован, но неизвестно, всё ли сохранилось; сначала проверьте");
 
+    /// <summary>Added to the result when <see cref="LocalPaths"/> could not take every path out.</summary>
+    public string NamesFolders(string result) => Pick($"{result}；文件中可能仍包含本机文件夹路径，分享前请注意", $"{result}; its files may still name folders of this PC, so take care before sharing it",
+        $"{result}; в файлах могли остаться пути к папкам этого ПК, учтите это, прежде чем делиться модом");
+
     public string NoModel => Pick("无法转换：此 Mod 不包含 EFMI 模型", "This Mod cannot be converted: it has no EFMI model", "Этот мод нельзя преобразовать: в нём нет модели EFMI");
 
     public string Modular => Pick("无法转换：暂不支持由多个模块组成的 Mod", "This Mod cannot be converted: it is put together from several modules, which is not supported yet",
