@@ -473,6 +473,27 @@ public sealed partial class PluginTests : IDisposable
     }
 
     [Fact]
+    public void WhatItReadOfTheGameIsRemovedOnlyAboveTheLimit()
+    {
+        string store = Path.Combine(_root, "store"), read = Path.Combine(store, "inputs", "source.bin"), tool = Path.Combine(store, "dependencies", "blender", "tool");
+        foreach (string file in new[] { read, tool }) Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(read, new string('x', 3000));
+        File.WriteAllText(tool, new string('x', 9000));
+        long usual = Studio.MostLeftovers;
+        try
+        {
+            Studio.MostLeftovers = 3000;
+            Studio.TrimLeftovers(store);
+            Assert.True(File.Exists(read));
+            Studio.MostLeftovers = 2999;
+            Studio.TrimLeftovers(store);
+            Assert.False(File.Exists(read));
+            Assert.True(File.Exists(tool));
+        }
+        finally { Studio.MostLeftovers = usual; }
+    }
+
+    [Fact]
     public void TheProgressNeverGoesBackAndNeverStandsStillInALongStep()
     {
         double now = 0;

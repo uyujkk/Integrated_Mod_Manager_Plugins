@@ -27,6 +27,8 @@
       "on": "mod",
       "from": "efmi",
       "to": "eff",
+      "mark": ".eff-studio-export.json",
+      "renew": "0.4.0",
       "label": {
         "zh-CN": "转换为 EFF",
         "en-US": "Convert to EFF",

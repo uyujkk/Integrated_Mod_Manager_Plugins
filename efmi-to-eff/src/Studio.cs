@@ -207,6 +207,16 @@ internal sealed partial class Studio(string data, string store)
     public static long LeftoverBytes(string store) => Leftovers.Select(name => new DirectoryInfo(Path.Combine(store, name))).Where(folder => folder.Exists)
         .Sum(folder => folder.EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }).Sum(file => file.Length));
 
+    /// <summary>Above this it is removed by itself after a conversion; a character read again takes some seconds. Tests set less.</summary>
+    internal static long MostLeftovers { get; set; } = 5L * 1024 * 1024 * 1024;
+
+    /// <summary>The next conversion goes on without it, so a file that is in use or protected is no failure.</summary>
+    public static void TrimLeftovers(string store)
+    {
+        try { if (LeftoverBytes(store) > MostLeftovers) RemoveLeftovers(store); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
     public static void RemoveLeftovers(string store)
     {
         foreach (string path in Leftovers.Select(name => Path.Combine(store, name)).Where(Directory.Exists)) Directory.Delete(path, recursive: true);

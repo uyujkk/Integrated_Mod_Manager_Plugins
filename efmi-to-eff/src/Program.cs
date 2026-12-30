@@ -60,7 +60,10 @@ namespace ImmPlugins.EfmiToEff
                     case "state": await StateAsync(); return 0;
                     case "prepare": return await PrepareAsync() ? 0 : 1;
                     case "clean": return Clean() ? 0 : 1;
-                    case "run" when Value("--mod") is { } mod && Value("--game") is { } game && Value("--out") is { } folder: return await ConvertAsync(mod, game, folder) ? 0 : 1;
+                    case "run" when Value("--mod") is { } mod && Value("--game") is { } game && Value("--out") is { } folder:
+                        bool converted = await ConvertAsync(mod, game, folder);
+                        Studio.TrimLeftovers(store);
+                        return converted ? 0 : 1;
                     default: Say(("result", "failed"), ("text", "Unknown command: " + args[0])); return 2;
                 }
             }
