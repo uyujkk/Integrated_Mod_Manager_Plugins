@@ -139,15 +139,61 @@ namespace ImmPlugins.EfmiToEff
             async Task<bool> ConvertAsync(string mod, string game, string folder)
             {
                 bool Fail(string text, string? detail = null) { Say(("result", "failed"), ("text", text), ("detail", detail)); return false; }
+                // Set by a manager that takes more than one Mod from a conversion.
+                bool takesSeveral = args.Contains("--several");
                 // For trials: another copy than the plugin's own, and more arguments for it after "--".
                 string[] more = [.. Options.Arguments(args), .. Array.IndexOf(args, "--") is >= 0 and var end ? args[(end + 1)..] : []];
                 IReadOnlyList<string> models = ModFolder.FindModels(mod);
-                if (models.Count != 1) return Fail(models.Count == 0 ? texts.NoModel : texts.Modular);
+                if (models.Count == 0) return Fail(texts.NoModel);
+                IReadOnlyList<string> separate = ModParts.Separate(mod, models);
+                if (models.Count > 1 && separate.Count == 0) return Fail(texts.Modular);
+                if (separate.Count > 0 && !takesSeveral) return Fail(texts.Separate(separate.Select(path => Path.GetFileName(path))));
                 if (Value("--studio") is null && studio.IsReady) await UpdateAsync();
                 string? program = Value("--studio") ?? studio.Converter;
                 if (program is null) return Fail(texts.NotInstalled);
+                // Before that version two groups moved the same bone in some Mods, and EFF refuses the whole model then.
+                if (more.Contains("--physics") && Studio.VersionOf(program) is { } version && version < Studio.FirstWithPhysics) return Fail(texts.NoPhysics(version, Studio.FirstWithPhysics));
+                if (separate.Count == 0)
+                {
+                    (string result, string text, string? made, string? detail, string? output) = await ConvertOneAsync(program, mod, models[0], game, folder, more, 0, 1);
+                    Say(("result", result), ("text", text), ("folder", made), ("detail", detail), ("output", output), ("hints", detail is null || output is null ? null : string.Join(' ', Options.Hints(detail))));
+                    return made is not null;
+                }
+
+                var done = new List<(string Name, string Folder)>();
+                var notes = new List<string>();
+                string? reason = null, last = null;
+                for (int at = 0; at < separate.Count; at++)
+                {
+                    string name = Path.GetFileName(separate[at]);
+                    (string result, string text, string? made, string? detail, string? output) = await ConvertOneAsync(program, separate[at], models[at], game, folder, more, at, separate.Count);
+                    if (made is not null) done.Add((name, made));
+                    if (result != "done") notes.Add(texts.Named(name, text));
+                    if (made is null) (reason, last) = (detail, output);
+                }
+                if (done.Count == 0) { Say(("result", "failed"), ("text", texts.Failed), ("detail", reason), ("output", last), ("hints", string.Join(' ', Options.Hints(reason ?? string.Empty)))); return false; }
+                Say(("result", notes.Count == 0 ? "done" : "partly"), ("text", string.Join(texts.IsChinese ? "；" : "; ", notes.Prepend(texts.Several(done.Count, separate.Count)))), ("folder", done[0].Folder), ("output", last),
+                    ("mods", (Action<Utf8JsonWriter>)(writer =>
+                    {
+                        writer.WriteStartArray();
+                        foreach ((string name, string made) in done)
+                        {
+                            writer.WriteStartObject();
+                            writer.WriteString("name", name);
+                            writer.WriteString("folder", made);
+                            writer.WriteEndObject();
+                        }
+                        writer.WriteEndArray();
+                    })));
+                return true;
+            }
+
+            // One Mod, the at-th of all that are converted in this call.
+            async Task<(string Result, string Text, string? Made, string? Detail, string? Output)> ConvertOneAsync(string program, string mod, string model, string game, string folder, string[] more, int at, int all)
+            {
                 // A short path: the converter's own folders below it are long.
-                string work = Path.Combine(Path.GetTempPath(), "imm-convert", Guid.NewGuid().ToString("N")[..8]), target = Path.Combine(folder, ModFolder.FreeId(Path.GetFileName(Path.TrimEndingDirectorySeparator(mod)), Value("--library")));
+                string work = Path.Combine(Path.GetTempPath(), "imm-convert", Guid.NewGuid().ToString("N")[..8]), id = ModFolder.FreeId(Path.GetFileName(Path.TrimEndingDirectorySeparator(mod)), Value("--library")), target = Path.Combine(folder, id);
+                for (int number = 2; Directory.Exists(target); number++) target = Path.Combine(folder, $"{id}-{number}");
                 try
                 {
                     Directory.CreateDirectory(work);
@@ -157,34 +203,39 @@ namespace ImmPlugins.EfmiToEff
                     (int Percent, int Step, bool Reads) shown = (-1, 0, false);
                     // The lines come from the converter's readers, the moving on from here.
                     var turn = new object();
+                    string? written = null;
                     void Tell(string? log = null)
                     {
                         lock (turn)
                         {
+                            // While it reads the game, the converter repeats one line with every bit of progress.
+                            if (log == written) log = null;
+                            written = log ?? written;
                             var now = (progress.Percent, progress.Step, progress.ReadsTheGame);
                             if (log is null && now == shown) return;
                             shown = now;
-                            Say(("progress", shown.Percent), ("text", texts.Step(shown.Step, shown.Reads)), ("step", shown.Step + 1), ("steps", ConversionProgress.Steps), ("log", log));
+                            string step = texts.Step(shown.Step, shown.Reads);
+                            Say(("progress", (at * 100 + shown.Percent) / all), ("text", all == 1 ? step : texts.Of(at + 1, all, step)), ("step", shown.Step + 1), ("steps", ConversionProgress.Steps), ("log", log));
                         }
                     }
                     Tell();
-                    Task<(string? Failure, string Output, StudioReport? Report)> converting = studio.ConvertAsync(program, models[0], target, game, work, texts.IsChinese ? "zh-CN" : "en-US", more,
+                    Task<(string? Failure, string Output, StudioReport? Report)> converting = studio.ConvertAsync(program, model, target, game, work, texts.IsChinese ? "zh-CN" : "en-US", more,
                         (stage, percent) => { lock (turn) progress.Report(stage, percent); Tell(); }, line => { if (KeyLines.Pick(line, texts) is { } log) Tell(log); }, stop);
                     while (await Task.WhenAny(converting, Task.Delay(300, CancellationToken.None)) != converting) Tell();
                     (string? failure, string output, StudioReport? report) = await converting;
                     if (failure is null && progress.Finish() is { } took) ConversionProgress.Save(times, took);
                     if (failure is not null)
                     {
-                        Say(("result", "failed"), ("text", texts.Failed), ("detail", failure), ("output", output), ("hints", string.Join(' ', Options.Hints(failure))));
-                        return false;
+                        string why = !failure.Contains("no reconstructed EFMI objects", StringComparison.Ordinal) ? texts.Failed
+                            : ModParts.Missing(mod) is { } part ? texts.AddOn(part) : texts.Unreadable;
+                        return ("failed", why, null, failure, output);
                     }
                     string? less = report is null ? texts.Unsure
                         : report.LostSwitches + report.LostParts > 0 ? texts.Partly(report.LostSwitches, report.LostParts)
-                        : report.Switches == 0 && ModFolder.HasSwitches(models[0]) ? texts.NoSwitches : null;
-                    Say(("result", less is null ? "done" : "partly"), ("text", less ?? texts.Done), ("folder", target));
-                    return true;
+                        : report.Switches == 0 && ModFolder.HasSwitches(model) ? texts.NoSwitches : null;
+                    return (less is null ? "done" : "partly", less ?? texts.Done, target, null, null);
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException) { return Fail(texts.Failed, ex.Message); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException) { return ("failed", texts.Failed, null, ex.Message, null); }
                 finally
                 {
                     try { if (Directory.Exists(work)) Directory.Delete(work, recursive: true); }

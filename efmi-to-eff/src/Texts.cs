@@ -24,6 +24,9 @@ internal sealed class Texts(string language)
 
     public string NotInstalled => Pick("Endfield Studio 安装失败", "Endfield Studio was not installed", "Endfield Studio не установлена");
 
+    public string NoPhysics(Version now, Version first) => Pick($"物理效果需要 Endfield Studio {first} 或更高版本，当前为 {now}。请关闭此选项后重试。",
+        $"Physics needs Endfield Studio {first} or later; this is {now}. Turn the option off and try again.", $"Для физики нужна Endfield Studio {first} или новее, сейчас {now}. Отключите этот параметр и повторите попытку.");
+
     public string Prepared => Pick("准备完成", "Ready", "Готово");
 
     public string Downloading => Pick("正在下载 Endfield Studio", "Downloading Endfield Studio", "Скачивается Endfield Studio");
@@ -80,6 +83,24 @@ internal sealed class Texts(string language)
 
     public string Modular => Pick("无法转换：暂不支持由多个模块组成的 Mod", "This Mod cannot be converted: it is put together from several modules, which is not supported yet",
         "Этот мод нельзя преобразовать: он собран из нескольких модулей, это пока не поддерживается");
+
+    public string Separate(IEnumerable<string> names)
+    {
+        string list = string.Join(IsChinese ? "、" : ", ", names);
+        return Pick($"无法转换：此文件夹包含多个独立的 Mod（{list}）。请分别放入单独的文件夹后再转换", $"This folder cannot be converted: it holds several Mods ({list}). Put each into a folder of its own first",
+            $"Эту папку нельзя преобразовать: в ней несколько модов ({list}). Сначала разложите их по отдельным папкам");
+    }
+
+    public string AddOn(string part) => Pick($"无法转换：此 Mod 是扩展包，缺少主体部分（{part}）", $"This Mod cannot be converted: it is an add-on, and the part it belongs to is missing ({part})",
+        $"Этот мод нельзя преобразовать: это дополнение, а основной части нет ({part})");
+
+    public string Unreadable => Pick("无法转换：无法从此 Mod 中还原模型", "This Mod cannot be converted: no model could be rebuilt from it", "Этот мод нельзя преобразовать: не удалось восстановить из него модель");
+
+    public string Several(int done, int all) => Pick($"已转换 {done} 个 Mod，共 {all} 个", $"{done} of {all} Mods converted", $"Преобразовано модов: {done} из {all}");
+
+    public string Named(string name, string text) => Pick($"{name}：{text}", $"{name}: {text}", $"{name}: {text}");
+
+    public string Of(int number, int all, string step) => $"({number}/{all}) {step}";
 
     public string Failed => Pick("此 Mod 转换失败", "This Mod was not converted", "Этот мод не преобразован");
 

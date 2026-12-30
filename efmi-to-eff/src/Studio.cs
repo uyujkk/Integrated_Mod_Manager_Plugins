@@ -51,6 +51,12 @@ internal sealed partial class Studio(string data, string store)
     /// <summary>Where Blender puts itself, and where the converter looks; tests name another place.</summary>
     internal string UsersBlender { get; init; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Blender Foundation", "Blender 5.2", BlenderProgram);
 
+    /// <summary>The first converter whose physics EFF takes.</summary>
+    public static readonly Version FirstWithPhysics = new(1, 8, 2);
+
+    /// <summary>Each version is in a folder of its name; null for a copy that is somewhere else.</summary>
+    public static Version? VersionOf(string program) => Version.TryParse(Path.GetFileName(Path.GetDirectoryName(program))?.TrimStart('v'), out Version? version) ? version : null;
+
     /// <summary>The converter, once it has been downloaded.</summary>
     public string? Converter => Newest("endfield-studio", Program);
 
