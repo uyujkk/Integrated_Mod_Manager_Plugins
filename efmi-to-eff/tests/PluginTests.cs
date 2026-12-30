@@ -564,9 +564,9 @@ public sealed partial class PluginTests : IDisposable
     [Fact]
     public async Task TheStateNamesEachToolAndItsNewerVersion()
     {
-        async Task<string[]> StateAsync(Dictionary<string, byte[]>? pages)
+        async Task<string[]> StateAsync(Dictionary<string, byte[]>? pages, params string[] more)
         {
-            JsonElement answer = Assert.Single((await RunAsync(pages, CancellationToken.None, "state")).Lines);
+            JsonElement answer = Assert.Single((await RunAsync(pages, CancellationToken.None, ["state", .. more])).Lines);
             Assert.Equal("done", Text(answer, "result"));
             return [.. answer.GetProperty("modules").EnumerateArray().Select(module => Text(module, "name") + "|" + Text(module, "version") + "|" + (module.TryGetProperty("newest", out JsonElement newest) ? newest.GetString() : "-"))];
         }
@@ -575,9 +575,17 @@ public sealed partial class PluginTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(_root, "data", "endfield-studio")));
         Assert.Equal(0, (await RunAsync(Pages(studio), CancellationToken.None, "prepare")).Code);
         Assert.Equal(["Endfield Studio|1.8.0|-", "EFF Native Tools|2.0.41|-", "Blender|5.2.5|-"], await StateAsync(Pages(studio)));
-        // It looks once a day.
-        File.SetLastWriteTimeUtc(Path.Combine(_root, "data", "tools.json"), DateTime.UtcNow.AddDays(-1));
+        // A list older than the one it was built with is not gone by, however new the file is.
         Assert.Equal("Endfield Studio|1.8.0|1.9.0", (await StateAsync(Pages(studio, "1.9.0")))[0]);
+        // Else it looks once a day, and at once when it is told to.
+        Assert.Equal("Endfield Studio|1.8.0|1.9.0", (await StateAsync(Pages(studio, "1.9.1")))[0]);
+        Assert.Equal("Endfield Studio|1.8.0|1.9.1", (await StateAsync(Pages(studio, "1.9.1"), "--fresh"))[0]);
+        File.SetLastWriteTimeUtc(Path.Combine(_root, "data", "tools.json"), DateTime.UtcNow.AddDays(-1));
+        Assert.Equal("Endfield Studio|1.8.0|1.9.2", (await StateAsync(Pages(studio, "1.9.2")))[0]);
+        // Without a network the list from before counts, unless it is older than the one it was built with.
+        Assert.Equal("Endfield Studio|1.8.0|1.9.2", (await StateAsync(null, "--fresh"))[0]);
+        File.WriteAllBytes(Path.Combine(_root, "data", "tools.json"), Pages(studio)[ToolList.Url]);
+        Assert.Equal("Endfield Studio|1.8.0|" + ToolList.BuiltIn().Studio.Version, (await StateAsync(null))[0]);
         // Without a network nothing older than what is there is called newer.
         Assert.DoesNotContain(await StateAsync(null), module => module.StartsWith("Endfield Studio|1.8.0|1.7", StringComparison.Ordinal));
     }

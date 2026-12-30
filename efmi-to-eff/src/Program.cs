@@ -72,14 +72,14 @@ namespace ImmPlugins.EfmiToEff
             async Task AskAsync()
             {
                 if (studio.IsReady) { Say(("ready", true)); return; }
-                ToolList list = await ToolList.LoadAsync(client, data, stop);
+                ToolList list = await ToolList.LoadAsync(client, data, now: false, stop);
                 Say(("ready", false), ("question", texts.FirstTime(list.Studio.Version, studio.MissingBytes(list))));
             }
 
             // What it works with, for the manager's list; nothing is downloaded or changed.
             async Task StateAsync()
             {
-                (string Name, Version? Version, Version Newest, bool YourOwn)[] modules = [.. studio.Modules(await ToolList.LoadAsync(client, data, stop))];
+                (string Name, Version? Version, Version Newest, bool YourOwn)[] modules = [.. studio.Modules(await ToolList.LoadAsync(client, data, args.Contains("--fresh"), stop))];
                 Say(("result", "done"), ("modules", (Action<Utf8JsonWriter>)(writer =>
                 {
                     writer.WriteStartArray();
@@ -114,7 +114,7 @@ namespace ImmPlugins.EfmiToEff
                 try
                 {
                     Directory.CreateDirectory(data);
-                    await studio.InstallAsync(client, await ToolList.LoadAsync(client, data, stop), percent => Say(("progress", percent), ("text", texts.Downloading)), stop);
+                    await studio.InstallAsync(client, await ToolList.LoadAsync(client, data, now: true, stop), percent => Say(("progress", percent), ("text", texts.Downloading)), stop);
                     Say(("result", "done"), ("text", texts.Prepared));
                     return true;
                 }
@@ -134,7 +134,7 @@ namespace ImmPlugins.EfmiToEff
             {
                 try
                 {
-                    ToolList list = await ToolList.LoadAsync(client, data, stop);
+                    ToolList list = await ToolList.LoadAsync(client, data, now: false, stop);
                     if (!studio.IsCurrent(list)) await studio.InstallAsync(client, list, percent => Say(("progress", percent), ("text", texts.Updating)), stop);
                 }
                 catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or IOException or UnauthorizedAccessException or InvalidOperationException || ex is OperationCanceledException && !stop.IsCancellationRequested) { }
