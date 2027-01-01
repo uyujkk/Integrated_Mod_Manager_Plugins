@@ -11,11 +11,17 @@ Optional plugins for [Integrated Mod Manager](https://github.com/uyujkk/Integrat
 ## Converting Endfield Mods
 
 1. Open **Plugins** at the bottom of the side bar and install **EFMI Mods to EFF**.
-2. Go to your Endfield repository and open **Convert** in the side bar. Tick the Mods and start. You can also right-click a single Mod and choose **Convert to EFF**.
-3. The first time you are asked whether Endfield Studio and its tools may be downloaded: about 330 MB, or about 100 MB when Blender 5.2 is installed already. They take 2 to 3 GB on disk.
+2. Go to your Endfield repository and open **Convert** in the side bar. Tick the Mods and start. You can also right-click a single Mod and choose **Convert to EFF**. With manager 5.2.0, EFMI Mods on the **Online** page also have **Download and Convert to EFF**.
+3. The first time you are asked whether Endfield Studio and its tools may be downloaded: about 330 MB, or about 100 MB when Blender 5.2 is installed already. They take 2 to 3 GB on disk. With manager 5.2.0, **Storage** in the settings shows what they take and can clear the data of the characters.
 4. Look at the result in your EFF repository. It is not enabled by itself, and your EFMI Mod stays as it is.
 
 The first conversion also reads the game's files, which took about 5 minutes on one computer. After that a Mod took less than two minutes. One Mod is converted at a time. You can leave the page meanwhile, but closing the manager stops the conversion.
+
+### Converting again after an update
+
+Mods that a version before 0.4.0 converted are marked **Can be renewed** on the **Convert** page (manager 5.2.0). Choose that filter, select all and press **Convert again and replace**. The folder, the names, keys and defaults of the switches, the values saved in the game and the pictures are kept, and the earlier version is backed up first. A Mod in use is replaced once the game is closed. Have a look at the result in the game.
+
+Before you share a Mod that was converted by a version before 0.4.0, convert it again: its files hold folder paths of your PC, with your Windows user name in them.
 
 ### Options
 
@@ -66,7 +72,7 @@ An action in `plugin.json` may have `options`: each has an `id`, a `name`, a `te
 
 [tools.json](efmi-to-eff/tools.json) names the versions the plugin downloads, and which parts of their packages a conversion needs. Once a day a [workflow](.github/workflows/endfield-studio.yml) looks for a release of Endfield Studio that is at least a day old. When its arguments, its answers and the tools it wants are the same as before, the workflow points `tools.json` to it, and installed plugins fetch it before their next conversion. Otherwise it opens an issue. GitHub has no copy of the game, so no Mod is converted in this check.
 
-A version that turns out to be worse is put on the `skip` list. The plugin uses 1.8.2 now. 1.8.1 is skipped: it stops the whole conversion when one part of a Mod has faulty mesh data, where other versions leave that part out ([Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)).
+A version that turns out to be worse is put on the `skip` list. The version in use is the one in `tools.json`; the **Convert** page shows it too. 1.8.1 is skipped: it stops the whole conversion when one part of a Mod has faulty mesh data, where other versions leave that part out ([Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)).
 
 ## Other authors' programs
 
@@ -87,11 +93,17 @@ A plugin may call another author's program. It downloads that from the author's 
 ## 转换终末地 Mod
 
 1. 打开左侧栏底部的“插件”，安装“EFMI Mod 转 EFF”。
-2. 切换到终末地仓库，打开左侧栏的“转换”，勾选 Mod 后开始。也可以右键一个 Mod，选“转换为 EFF”。
-3. 第一次会先问你是否下载 Endfield Studio 和配套工具，约 330 MB；电脑上已经装了 Blender 5.2 的话约 100 MB。装好后占用 2 到 3 GB。
+2. 切换到终末地仓库，打开左侧栏的“转换”，勾选 Mod 后开始。也可以右键一个 Mod，选“转换为 EFF”。管理器 5.2.0 起，在线页的 EFMI Mod 还可以直接“下载并转换为 EFF”。
+3. 第一次会先问你是否下载 Endfield Studio 和配套工具，约 330 MB；电脑上已经装了 Blender 5.2 的话约 100 MB。装好后占用 2 到 3 GB。管理器 5.2.0 起，可以在设置的“存储空间”里查看占用并清理角色数据。
 4. 到 EFF 仓库里看结果。转好的 Mod 默认不启用，原来的 EFMI Mod 不动。
 
 第一次转换还要读取游戏文件，在一台电脑上用了约 5 分钟，之后每个 Mod 不到两分钟。一次只转一个，转换时可以离开这个页面，但退出管理器会停止转换。
+
+### 更新后重新转换
+
+0.4.0 之前的版本转换的 Mod，会在“转换”页标为“可更新”（管理器 5.2.0）。在筛选框选“可更新”，全选后点“重新转换并替换”。文件夹、开关的名称、按键和默认值、游戏里保存的参数和图片都会保留，旧版会先备份；正在使用的 Mod 等游戏退出后才替换。替换后请进游戏看一下效果。
+
+分享用 0.4.0 之前的版本转换的 Mod 前，请先重新转换：旧版结果的文件里写有本机文件夹路径，其中包含 Windows 用户名。
 
 ### 转换选项
 
@@ -130,4 +142,4 @@ A plugin may call another author's program. It downloads that from the author's 
 
 [tools.json](efmi-to-eff/tools.json) 写明插件使用哪个版本。自动任务每天检查一次发布满一天的新版：命令参数、返回格式和需要的工具都没变，就换到新版，已安装的插件会在下次转换前更新；有变化就开 issue，由人来看。GitHub 上没有游戏文件，所以这个检查不会真的转换 Mod。
 
-有问题的版本会放进跳过列表。现在使用 1.8.2，跳过了 1.8.1：Mod 里有一处网格数据有问题时，1.8.1 会停止整个转换，其他版本只跳过那一处（[Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)）。
+有问题的版本会放进跳过列表。正在使用的版本以 `tools.json` 为准，“转换”页也会显示。目前跳过了 1.8.1：Mod 里有一处网格数据有问题时，1.8.1 会停止整个转换，其他版本只跳过那一处（[Arborsm/Endfield-Studio#25](https://github.com/Arborsm/Endfield-Studio/issues/25)）。
